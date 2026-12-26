@@ -316,9 +316,45 @@ const FULL = { '\u3000': '\\;', '。': '。' };
 const half = c => FULL[c] ?? String.fromCharCode(c.charCodeAt(0) - 0xFEE0);
 const tidy = t => t.replace(/\\text\{([^{}]*)\}|[\uFF08\uFF09\uFF0B\uFF0D-\uFF19\uFF1C-\uFF1E\uFF21-\uFF3A\uFF41-\uFF5A\u3000]/g, (m, x) => x === undefined ? half(m) : /^[()\[\]+\-=<>\d,.（）＋－＝＜＞０-９]+$/.test(x) ? x.replace(/[（）＋－＝＜＞０-９]/g, half) : m);
 
+// 直式除法：只有被除式那一列在「)」裡，商在上面、除式在左邊，計算過程一列一列往下排
+const endOf = (s, i) => { let d = 0; for (let j = i; j < s.length; j++) { if (s[j] === '\\') { j++; continue; } if (s[j] === '{') d++; else if (s[j] === '}' && !--d) return j; } return -1; };
+function rowsOf(s) { // 整段剛好是一個單欄陣列時拆成列，否則傳回 null
+  s = s.trim(); while (s[0] === '{' && endOf(s, 0) === s.length - 1) s = s.slice(1, -1).trim();
+  const m = /^\\begin\{(array|matrix)\}(?:\{[lcr]\})?/.exec(s); if (!m) return null;
+  const out = []; let d = 0, env = 1, from = m[0].length;
+  for (let j = from; j < s.length; j++) {
+    if (s.startsWith('\\begin{', j)) { env++; j += 6; d++; continue; }
+    if (s.startsWith('\\end{', j)) { if (!--env) { if (s.indexOf('}', j) !== s.length - 1) return null; out.push(s.slice(from, j)); return out; } j += 4; d++; continue; }
+    if (s[j] === '&' && env === 1 && !d) return null;
+    if (s[j] === '\\') { if (s[j + 1] === '\\' && env === 1 && !d) { out.push(s.slice(from, j)); from = j + 2; } j++; continue; }
+    if (s[j] === '{') d++; else if (s[j] === '}') d--;
+  }
+  return null;
+}
+function steps(row) { // 底線包住好幾列時，只畫在最後一列下面
+  const t = row.trim(); if (!t.startsWith('\\underline{') || endOf(t, 10) !== t.length - 1) return [row];
+  const r = rowsOf(t.slice(11, -1)); if (!r) return [row];
+  return [...r.slice(0, -1).flatMap(steps), '\\underline{' + r[r.length - 1] + '}'];
+}
+function layout(t) {
+  const K = '\\enclose{longdiv}', i = t.indexOf(K); if (i < 0 || t.includes('aligned')) return t;
+  const b = t.indexOf('{', i + K.length), e = endOf(t, b); if (b < 0 || e < 0) return t;
+  let head = t.slice(0, i), tail = t.slice(e + 1), q = null; const r = rowsOf(t.slice(b + 1, e)) || [t.slice(b + 1, e)];
+  const o = head.lastIndexOf('\\overset{'); if (o >= 0) { const c = endOf(head, o + 8); if (c > 0 && head.slice(c + 1).trim() === '{' && tail[0] === '}') { q = head.slice(o + 9, c); head = head.slice(0, o); tail = tail.slice(1); } }
+  if (q === null && r.length < 2) return t;
+  let n = 0; for (const c of head) n += c === '{' ? 1 : c === '}' ? -1 : 0; if (n) return t; // 包在別的結構裡就不動
+  const G = '\\enspace ';
+  if (q !== null) try { // MathType 的商靠右對齊；量出差距，換成前面的空格
+    const w = x => root.Eq.svg(x, { size: 1 }).w, cut = q.replace(/(?:\\[,;: ]|\\quad|\s)+$/, ''), n = Math.round((w(r[0]) - w('{' + q + '}\\,') + 1 / 6) * 6);
+    if (n > 0) q = '\\quad '.repeat(Math.floor(n / 6)) + '\\,'.repeat(n % 6) + cut;
+  } catch (e) { }
+  return '\\begin{aligned}' + (q === null ? '' : '\\,&' + G + q + '\\\\') + head + '&' + K + '{' + r[0] + '}' + r.slice(1).flatMap(steps).map(x => '\\\\\\,&' + G + x).join('') + '\\end{aligned}' + tail;
+}
+
 root.Mtef = {
+  layout,
   fromOle(u8) { const s = readStream(u8, 'Equation Native'); return this.fromMtef(s.subarray(s[0] | s[1] << 8)); },
-  fromMtef(u8) { used = []; defs = []; return tidy(toTex(parse(u8))); },
+  fromMtef(u8) { used = []; defs = []; return layout(tidy(toTex(parse(u8)))); },
   // 剛讀完的算式整個只用一種顏色時傳回 #RRGGBB，否則空字串
   color() { const u = used.map(i => defs[i - 1]).filter(Boolean); return u.length === 1 && used.length === 1 ? '#' + u[0].map(x => Math.round(Math.min(1, Math.max(0, x)) * 255).toString(16).padStart(2, '0')).join('').toUpperCase() : ''; },
 };

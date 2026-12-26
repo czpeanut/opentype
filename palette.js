@@ -17,7 +17,7 @@ const PIN = [
 const JH = {
   '數與式': {
     t: [[R`\dfrac{#@}{#?}`, '分數'], [R`#?\dfrac{#?}{#?}`, '帶分數'], [R`\sqrt{#@}`, '根號'], [R`#?\sqrt{#?}`, '係數根號'], [R`#@^{2}`, '平方'], [R`#@^{#?}`, '次方'], [R`\left|#@\right|`, '絕對值'], [R`\left(#@\right)`, '小括號'], [R`\left[#@\right]`, '中括號'],
-      [R`#?\times10^{#?}`, '科學記號'], [R`0.\overline{#?}`, '循環小數'], [R`\begin{array}{r}#?\\#?\\ \hline #?\end{array}`, '直式'], [R`#?\enclose{longdiv}{#?}`, '長除法'],
+      [R`#?\times10^{#?}`, '科學記號'], [R`0.\overline{#?}`, '循環小數'], [R`\begin{array}{r}#?\\#?\\ \hline #?\end{array}`, '直式加減'], [R`#?\enclose{longdiv}{#?}`, '除號'], [R`\begin{aligned}\,&\enspace #?\\#?&\enclose{longdiv}{#?}\\\,&\enspace \underline{#?}\\\,&\enspace #?\end{aligned}`, '直式除法'],
       [R`+`, '加'], [R`-`, '減'], [R`\times`, '乘'], [R`\div`, '除'], [R`\pm`, '正負'], [R`=`, '等於'], [R`\ne`, '不等於'], [R`\approx`, '約等於'], [R`:`, '比']],
     f: [['同底數相乘', R`a^m\times a^n=a^{m+n}`], ['次方的次方', R`\left(a^m\right)^n=a^{mn}`], ['積的次方', R`\left(ab\right)^n=a^nb^n`], ['根式相乘', R`\sqrt{a}\times\sqrt{b}=\sqrt{ab}`], ['有理化', R`\dfrac{1}{\sqrt{a}}=\dfrac{\sqrt{a}}{a}`]],
   },
@@ -115,7 +115,7 @@ const SYMBOLS = [
 ];
 const TEMPLATES = [
   ['括號', R`\left(\square\right)`, S(R`\left(#@\right)~小括號|\left[#@\right]~中括號|\left\{#@\right\}~大括號|\left|#@\right|~絕對值|\left\langle#@\right\rangle~角括號|\left[#?,#?\right]~閉區間|\left(#?,#?\right]~左開右閉|\left[#?,#?\right)~左閉右開|\begin{cases}#?\\#?\end{cases}~聯立二式|\begin{cases}#?\\#?\\#?\end{cases}~聯立三式|\left.#@\right|~右直線|\lfloor#@\rfloor~下取整|\lceil#@\rceil~上取整`.replaceAll('|#@\\right|', '\u0001').replaceAll('.#@\\right|', '\u0002')).map(x => x.map(y => y.replace('\u0001', '|#@\\right|').replace('\u0002', '.#@\\right|')))],
-  ['分數根號', R`\dfrac{\square}{\square}`, S(R`\dfrac{#@}{#?}~分數|\frac{#@}{#?}~小分數~{}^{\frac{\square}{\square}}|#?\dfrac{#?}{#?}~帶分數|\sqrt{#@}~根號|\sqrt[#?]{#@}~n 次方根|#?\sqrt{#?}~係數根號|#?/#?~斜線分數|\enclose{longdiv}{#@}~長除法|\begin{array}{r}#?\\#?\\ \hline #?\end{array}~直式`)],
+  ['分數根號', R`\dfrac{\square}{\square}`, S(R`\dfrac{#@}{#?}~分數|\frac{#@}{#?}~小分數~{}^{\frac{\square}{\square}}|#?\dfrac{#?}{#?}~帶分數|\sqrt{#@}~根號|\sqrt[#?]{#@}~n 次方根|#?\sqrt{#?}~係數根號|#?/#?~斜線分數|\enclose{longdiv}{#@}~除號|\begin{array}{r}#?\\#?\\ \hline #?\end{array}~直式加減|\begin{aligned}\,&\enspace #?\\#?&\enclose{longdiv}{#?}\\\,&\enspace \underline{#?}\\\,&\enspace #?\end{aligned}~直式除法`)],
   ['上下標', R`x^{\square}`, S(R`#@^{#?}~上標|#@_{#?}~下標|#@_{#?}^{#?}~上下標|#@^{2}~平方|#@^{3}~立方|#@^{-1}~反、倒數|#@^{\frac{#?}{#?}}~分數指數|{}^{#?}_{#?}#?~左上下標|\log_{#?}{#?}~對數|\overset{#?}{#@}~正上方|\underset{#?}{#@}~正下方`)],
   ['總和極限', R`\sum`, S(R`\sum_{k=1}^{n}{#?}~總和 k=1 到 n|\sum_{#?}^{#?}{#?}~總和|\sum{#?}~總和（無上下限）|\lim_{x\to#?}{#?}~極限|\lim_{n\to\infty}{#?}~數列極限|\prod_{#?}^{#?}{#?}~連乘|\bigcup_{#?}^{#?}{#?}~大聯集|\bigcap_{#?}^{#?}{#?}~大交集`)],
   ['積分', R`\int`, S(R`\int{#?}\,dx~不定積分|\int_{#?}^{#?}{#?}\,dx~定積分|\left[#?\right]_{#?}^{#?}~代入上下限|\dfrac{d#?}{d#?}~導數|\iint{#?}~二重積分|\oint{#?}~環積分|\dfrac{\partial#?}{\partial#?}~偏導數`)],
@@ -145,7 +145,7 @@ const RIBBON = [
     { id: 'YGrk', label: '希臘字母', tip: 'α β θ π σ Δ', icon: R`\theta`, items: [...pick(SYMBOLS, '希臘小寫', 13), ...pick(SYMBOLS, '希臘大寫', 3)] },
   ] },
   { group: '範本', menus: [
-    { id: 'TFra', label: '分數根號', tip: '分數、帶分數、根號', icon: R`\dfrac{a}{b}`, items: pick(TEMPLATES, '分數根號', 9) },
+    { id: 'TFra', label: '分數根號', tip: '分數、帶分數、根號', icon: R`\dfrac{a}{b}`, items: pick(TEMPLATES, '分數根號', 10) },
     { id: 'TScr', label: '上下標', tip: '次方、下標、對數', icon: R`x^n`, items: pick(TEMPLATES, '上下標', 11).filter(x => x[0] !== '左上下標') },
     { id: 'TFen', label: '括號聯立', tip: '括號、絕對值、聯立', icon: R`\begin{cases}x\\y\end{cases}`, items: pick(TEMPLATES, '括號', 11) },
     { id: 'TBar', label: '線與向量', tip: '向量、線段、直線、射線、弧', icon: vec('AB'), items: pick(TEMPLATES, '線與向量', 8) },

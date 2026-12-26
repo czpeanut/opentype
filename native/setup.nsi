@@ -8,11 +8,11 @@ Name "OpenType"
 OutFile "..\OpenType-Setup.exe"
 InstallDir "$LOCALAPPDATA\Programs\OpenTypeWord"
 RequestExecutionLevel user
-BrandingText "OpenType 2.2.0"
-VIProductVersion 2.2.0.0
+BrandingText "OpenType 2.3.0"
+VIProductVersion 2.3.0.0
 VIAddVersionKey /LANG=1028 ProductName "OpenType"
 VIAddVersionKey /LANG=1028 FileDescription "OpenType Word 算式插件 安裝程式"
-VIAddVersionKey /LANG=1028 FileVersion "2.2.0"
+VIAddVersionKey /LANG=1028 FileVersion "2.3.0"
 VIAddVersionKey /LANG=1028 LegalCopyright "czpeanut"
 !define ICO "${NSISDIR}\Contrib\Graphics\Icons\modern-install-blue.ico"
 !define MUI_ICON "${ICO}"
@@ -32,7 +32,7 @@ VIAddVersionKey /LANG=1028 LegalCopyright "czpeanut"
 
 !define CON "{5B7A2D0E-6C41-4E0F-9D53-1F2A7C8E9B10}"
 !define PAN "{5B7A2D0E-6C41-4E0F-9D53-1F2A7C8E9B11}"
-!define ASM "OpenTypeWord, Version=2.2.0.0, Culture=neutral, PublicKeyToken=null"
+!define ASM "OpenTypeWord, Version=2.3.0.0, Culture=neutral, PublicKeyToken=null"
 !define ADDIN "Software\Microsoft\Office\Word\Addins\OpenTypeWord.Connect"
 !define UNI "Software\Microsoft\Windows\CurrentVersion\Uninstall\OpenTypeWord"
 !define BAK "$LOCALAPPDATA\OpenTypeWord\mathtype-backup"
@@ -170,7 +170,7 @@ Section
   Delete "$LOCALAPPDATA\OpenTypeWord\Start-OpenType.docx"
 
   WriteRegStr HKCU "${UNI}" "DisplayName" "OpenType（Word 算式插件）"
-  WriteRegStr HKCU "${UNI}" "DisplayVersion" "2.2.0"
+  WriteRegStr HKCU "${UNI}" "DisplayVersion" "2.3.0"
   WriteRegStr HKCU "${UNI}" "Publisher" "czpeanut"
   WriteRegStr HKCU "${UNI}" "URLInfoAbout" "https://github.com/czpeanut/opentype"
   WriteRegStr HKCU "${UNI}" "UninstallString" '"$INSTDIR\uninstall.exe"'
