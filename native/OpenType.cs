@@ -15,7 +15,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("OpenType")]
 [assembly: AssemblyProduct("OpenType")]
-[assembly: AssemblyVersion("2.1.0.0")]
+[assembly: AssemblyVersion("2.1.1.0")]
 [assembly: ComVisible(false)]
 
 namespace OpenTypeWord {
@@ -285,7 +285,7 @@ class Editor : Form {
     dynamic sel = app.Selection; string more = "";
     if (IsEquation(sel)) {
       bridge.Whole(); sel = app.Selection;
-      if (sel.Start != sel.End) more = ",\"xml\":" + Bridge.J((string)sel.Range.WordOpenXML);
+      if (sel.Start != sel.End) more = ",\"xml\":" + Bridge.J(Bridge.EquationXml(sel.Range));
     } else if (sel.Start != sel.End) {
       string t = sel.Text ?? ""; // 選了簡單的式子再按按鈕，就把它包進去；選到一般文字則寫在後面
       if (id != null && Regex.IsMatch(t, @"^[\w\s+\-*/=().,^]{1,60}$") && !Regex.IsMatch(t, @"[\r\n\u2E80-\uFFFF]")) more = ",\"wrap\":" + Bridge.J(t.Trim());
@@ -356,7 +356,7 @@ public class EditorApi {
   public void Size(int w, int h, int math) { Later(() => ed.Resized(w, h, math)); }
   public void Commit(string xml, bool away) { Later(() => ed.Commit(xml, away)); }
   public void Cancel(bool away) { Later(() => ed.Cancel(away)); }
-  public void Fail(string s) { Later(() => { ed.Cancel(false); MessageBox.Show("算式沒有寫進文件：" + s, "OpenType"); }); }
+  public void Fail(string s) { Later(() => { ed.Cancel(false); MessageBox.Show(s, "OpenType"); }); }
 }
 
 [ComImport, ComVisible(true), Guid("00020A01-0000-0000-C000-000000000046"), InterfaceType(ComInterfaceType.InterfaceIsIDispatch)]
@@ -421,7 +421,18 @@ public class Bridge {
       return b.Append(']').ToString();
     });
   }
-  public string GetXml(int h) { return Try(() => (string)((dynamic)ranges[h]).WordOpenXML); }
+  // OpenType 的算式：原始碼就在替代文字裡，直接讀，不必解析 Word 匯出的整包資料
+  internal static string EquationXml(object range) {
+    dynamic r = range;
+    try {
+      foreach (dynamic i in r.InlineShapes) {
+        string a = (string)i.AlternativeText ?? "";
+        if (a.StartsWith("LaTeX")) return "<x><docPr descr=\"" + System.Security.SecurityElement.Escape(a) + "\"/></x>";
+      }
+    } catch (Exception e) { Log.Write("AltText " + e.Message); }
+    return (string)r.WordOpenXML;
+  }
+  public string GetXml(int h) { return Try(() => EquationXml(ranges[h])); }
   public string InsertXml(int h, string xml, bool caret) { return Try(() => { PutXml(ranges[h], xml, caret); return ""; }); }
   public string InsertText(int h, string t) { return Try(() => { ((dynamic)ranges[h]).Text = t; return ""; }); }
   public string InsertPicture(int h, string b64, string alt, double w, double ht) {

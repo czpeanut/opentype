@@ -515,7 +515,7 @@ async function png(sv, dpi = 600, bg) {
 const TEXRE = /\$\$([^\uFFFC]+?)\$\$|\\\[([^\uFFFC]+?)\\\]|\\\(([^\uFFFC]+?)\\\)|(?<!\\)\$((?:\\[^\uFFFC]|[^$\\\uFFFC])+?)\$/g;
 const money = s => !/[\\^_=]/.test(s) && [...s].some(isCJK); // 「$100 買…找 $20」這類金額不轉
 const ALT = 'LaTeX: ', ALTD = 'LaTeX display: '; // 圖片替代文字裡保存原始碼，之後可還原
-const altTex = s => s.startsWith(ALT) ? { tex: s.slice(ALT.length) } : s.startsWith(ALTD) ? { tex: s.slice(ALTD.length), disp: true } : null;
+const altTex = s => { const m = /^\s*LaTeX( display)?\s*:\s*/.exec(s); return m && { tex: s.slice(m[0].length).trim(), ...(m[1] ? { disp: true } : {}) }; };
 
 function runInfo(r) {
   const pr = r && kids(r).find(k => k.localName === 'rPr' && k.namespaceURI === W), g = t => pr && kids(pr).find(k => k.localName === t);
@@ -712,7 +712,13 @@ function flatOpc(body) {
 }
 // 從 Word 選取範圍的 OOXML 取出第一個算式
 function fromFlatOpc(xml) {
-  const d = parseXml(xml), m = d.getElementsByTagNameNS(M, 'oMathPara')[0] || d.getElementsByTagNameNS(M, 'oMath')[0];
+  let d;
+  try { d = parseXml(xml); } catch (e) { // 整包讀不了時，只取算式那一段
+    const doc = /<w:document\b([^>]*)>/.exec(xml), eq = /<m:oMathPara\b[\s\S]*?<\/m:oMathPara>|<m:oMath\b[\s\S]*?<\/m:oMath>/.exec(xml), al = /\bdescr="([^"]*LaTeX[^"]*)"/.exec(xml);
+    if (!eq && !al) throw e;
+    d = parseXml(`<x${doc ? doc[1] : ` xmlns:m="${M}" xmlns:w="${W}"`}>${eq ? eq[0] : `<docPr descr="${al[1]}"/>`}</x>`);
+  }
+  const m = d.getElementsByTagNameNS(M, 'oMathPara')[0] || d.getElementsByTagNameNS(M, 'oMath')[0];
   if (m) return omml2tex(m);
   const pr = [...d.getElementsByTagName('*')].find(x => x.localName === 'docPr' && altTex(x.getAttribute('descr') || '')); if (pr) return altTex(pr.getAttribute('descr')).tex;
   for (const p of [...d.getElementsByTagName('*')].filter(x => x.localName === 'part' && /oleObject|embeddings/i.test([...x.attributes].map(a => a.value).join()))) {

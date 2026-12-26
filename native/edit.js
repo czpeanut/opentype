@@ -40,7 +40,7 @@ window.ED = {
   // o: {pt, css, color, tex, id, xml, wrap}
   async open(o) {
     await Eq.ready(); busy = false; st = o; setup(); mf.style.fontSize = o.css + 'px'; mf.style.color = o.color;
-    let t = o.tex || ''; if (o.xml) { try { t = Eq.fromFlatOpc(o.xml) || ''; } catch { } if (!t) { H.Fail('讀不出選取的算式，原來的內容沒有改動。'); return; } }
+    let t = o.tex || ''; if (o.xml) { let why = ''; try { t = Eq.fromFlatOpc(o.xml) || ''; } catch (e) { why = '（' + e.message + '）'; } if (!t) { H.Fail('讀不出選取的算式，原來的內容沒有改動。' + why); return; } }
     mf.setValue(t, { silenceNotifications: true }); mf.executeCommand('moveToMathfieldEnd');
     const add = o.id ? EQS[o.id] : o.add; if (add) { if (o.wrap) { mf.setValue(o.wrap, { silenceNotifications: true }); mf.executeCommand('selectAll'); } put(add); }
     mf.focus(); changed();
