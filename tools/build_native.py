@@ -37,8 +37,8 @@ def button(i, label, tip, size='large', key=None):
 SYM = {'關係': 'yrel', '運算': 'yopr', '箭頭': 'yarr', '集合': 'yset', '幾何其他': 'ygeo'}
 sy = {g[0]: g[2] for g in P['SYMBOLS']}; tp = {g[0]: g[2] for g in P['TEMPLATES']}
 G = []
-eq_big = [('Inline', '行內', '在游標處插入空白算式，和文字同一行。', 'I'), ('Display', '獨立', '插入獨立一行、置中的算式。', 'D'), ('Number', '右編號', '插入獨立一行、右側有編號的算式。', 'N'), ('Edit', '編輯工具列', '在右側打開完整的編輯工具列：可輸入 LaTeX、修改算式、收藏常用。', 'E')]
-G.append('<group id="gIn" label="插入算式">' + ''.join(button(*x[:3], key=x[3]) for x in eq_big) + '</group>')
+eq_big = [('Inline', '插入算式', '在游標處插入算式，和文字同一行。', 'I'), ('Display', '置中一行', '算式自己佔一行並置中。', 'D'), ('Number', '置中編號', '算式自己佔一行，右側自動編號 (1)、(2)。', 'N'), ('Edit', '編輯工具列', '在右側打開完整的編輯工具列：可輸入 LaTeX、修改算式、收藏常用。', 'E')]
+G.append('<group id="gIn" label="插入">' + ''.join(button(*x[:3], key=x[3]) for x in eq_big) + '</group>')
 KT = {'分數': 'F', '根號': 'R', '次方': 'H', '下標': 'L', '向量': 'V', '括號': '9'}
 pin = P['PIN'][:5] + [[vec, '向量']] + P['PIN'][5:]
 rows = ''
@@ -65,7 +65,7 @@ for lv, ic in (('國中', 'fjun'), ('高中', 'fgeo')):
     inner = ''.join(gallery(u, 'ic_' + ic, [[x[1], x[0]] for x in v['f']], 1, 300, 46, f'{lv}{u}公式，點一下插入', labels=True) for u, v in P['TABS'][lv].items() if v['f'])
     f += f'<menu id="{uid("mn")}" label="{lv}公式" image="ic_{ic}" size="large" itemSize="normal" screentip="{lv}公式" supertip="依單元分類的常用公式，點一下插入。">{inner}</menu>'
 G.append(f'<group id="gFor" label="常用公式">{f}</group>')
-G.append('<group id="gCv" label="修改與轉換">' + button('Modify', '修改算式', '把游標所在的算式讀進右側工具列修改。', key='U') + button('Toggle', '切換 TeX', '把目前段落或選取範圍的 $LaTeX$ 變成方程式；游標在方程式裡時還原成 LaTeX。', 'large', 'J') + button('All', '轉換整份', '把整份文件的 $LaTeX$ 與 MathType 算式轉成 Word 方程式，另開新文件，原檔不動。', key='A') + '</group>')
+G.append('<group id="gCv" label="修改與轉換">' + button('Modify', '修改算式', '修改游標所在的算式，也可以直接雙擊算式。舊的 MathType 和 Word 方程式都能改。', key='U') + button('Toggle', '切換 TeX', '把目前段落或選取範圍的 $LaTeX$ 變成方程式；游標在方程式裡時還原成 LaTeX。', 'large', 'J') + button('All', '轉換整份', '把整份文件的 $LaTeX$ 與 MathType 算式轉成 Word 方程式，另開新文件，原檔不動。', key='A') + '</group>')
 xml = ('<?xml version="1.0" encoding="UTF-8"?>\n<customUI xmlns="http://schemas.microsoft.com/office/2006/01/customui" onLoad="Loaded" loadImage="Img"><ribbon><tabs>'
        '<tab id="tabOpenType" label="OpenType" insertAfterMso="TabHome" keytip="OT">' + '\n'.join(G) + '</tab></tabs></ribbon></customUI>')
 open(OUT + '/ribbon.xml', 'w', encoding='utf8').write(xml)

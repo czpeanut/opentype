@@ -137,8 +137,8 @@ function parse(b) {
       case 8: if (ver === 3) { u8(); u8(); strz(); } else { uint(); u8(); } return 0;
       case 9: { const s = u8(); if (s === 101) u16(); else if (s === 100) { u8(); u16(); } else u8(); return 0; }
       case 10: case 11: case 12: case 13: case 14: return 0;
-      case 15: uint(); return 0;
-      case 16: { const f = u8(); p += f & 1 ? 8 : 6; if (f & 4) strz(); return 0; }
+      case 15: { const c = uint(); if (!used.includes(c)) used.push(c); return 0; }
+      case 16: { const f = u8(), v = []; for (let i = 0; i < (f & 1 ? 4 : 3); i++) { v.push((u8() | u8() << 8) / 1000); } if (f & 4) strz(); defs.push(f & 1 ? [0, 1, 2].map(i => (1 - v[i]) * (1 - v[3])) : v); return 0; }
       case 17: uint(); strz(); return 0;
       case 18: {
         u8();
@@ -310,8 +310,16 @@ function toTex(nodes) {
   return seq(nodes).trim();
 }
 
+let used = [], defs = [];
+// 台灣老師常在 MathType 裡打全形 ＋－＝（），改成數學符號，間距和字形才正確
+const FULL = { '\u3000': '\\;', '。': '。' };
+const half = c => FULL[c] ?? String.fromCharCode(c.charCodeAt(0) - 0xFEE0);
+const tidy = t => t.replace(/\\text\{([^{}]*)\}|[\uFF08\uFF09\uFF0B\uFF0D-\uFF19\uFF1C-\uFF1E\uFF21-\uFF3A\uFF41-\uFF5A\u3000]/g, (m, x) => x === undefined ? half(m) : /^[()\[\]+\-=<>\d,.（）＋－＝＜＞０-９]+$/.test(x) ? x.replace(/[（）＋－＝＜＞０-９]/g, half) : m);
+
 root.Mtef = {
   fromOle(u8) { const s = readStream(u8, 'Equation Native'); return this.fromMtef(s.subarray(s[0] | s[1] << 8)); },
-  fromMtef(u8) { return toTex(parse(u8)); },
+  fromMtef(u8) { used = []; defs = []; return tidy(toTex(parse(u8))); },
+  // 剛讀完的算式整個只用一種顏色時傳回 #RRGGBB，否則空字串
+  color() { const u = used.map(i => defs[i - 1]).filter(Boolean); return u.length === 1 && used.length === 1 ? '#' + u[0].map(x => Math.round(Math.min(1, Math.max(0, x)) * 255).toString(16).padStart(2, '0')).join('').toUpperCase() : ''; },
 };
 })(self);

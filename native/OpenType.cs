@@ -15,7 +15,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("OpenType")]
 [assembly: AssemblyProduct("OpenType")]
-[assembly: AssemblyVersion("2.1.1.0")]
+[assembly: AssemblyVersion("2.2.0.0")]
 [assembly: ComVisible(false)]
 
 namespace OpenTypeWord {
@@ -266,7 +266,7 @@ class Editor : Form {
   // 目前選到的是不是算式
   static bool IsEquation(dynamic sel) {
     try { if (sel.OMaths.Count > 0) return true; } catch { }
-    try { if (sel.InlineShapes.Count == 1 && sel.End - sel.Start == 1) { dynamic i = sel.InlineShapes.Item(1); return ((string)i.AlternativeText ?? "").StartsWith("LaTeX") || (int)i.Type == 1 && ((string)i.OLEFormat.ProgID ?? "").StartsWith("Equation"); } } catch { }
+    try { if (sel.InlineShapes.Count == 1 && sel.End - sel.Start == 1) { dynamic i = sel.InlineShapes.Item(1); return ((string)i.AlternativeText ?? "").StartsWith("LaTeX") || Bridge.IsOldEquation(sel); } } catch { }
     return false;
   }
   internal static bool IsOurs(dynamic sel) {
@@ -285,7 +285,7 @@ class Editor : Form {
     dynamic sel = app.Selection; string more = "";
     if (IsEquation(sel)) {
       bridge.Whole(); sel = app.Selection;
-      if (sel.Start != sel.End) more = ",\"xml\":" + Bridge.J(Bridge.EquationXml(sel.Range));
+      if (sel.Start != sel.End) more = ",\"xml\":" + Bridge.J(Bridge.EquationXml(sel.Range)) + (Bridge.IsOldEquation(sel) ? ",\"ole\":true" : "");
     } else if (sel.Start != sel.End) {
       string t = sel.Text ?? ""; // 選了簡單的式子再按按鈕，就把它包進去；選到一般文字則寫在後面
       if (id != null && Regex.IsMatch(t, @"^[\w\s+\-*/=().,^]{1,60}$") && !Regex.IsMatch(t, @"[\r\n\u2E80-\uFFFF]")) more = ",\"wrap\":" + Bridge.J(t.Trim());
@@ -363,7 +363,7 @@ public class EditorApi {
 public interface IWordEvents {
   [DispId(14)] void WindowBeforeDoubleClick([In, MarshalAs(UnmanagedType.IDispatch)] object sel, [In, Out] ref bool cancel);
 }
-// 雙擊 OpenType 的算式就地修改
+// 雙擊 OpenType、MathType 或方程式編輯器 3.0 的算式，就地修改
 [ComVisible(true), ClassInterface(ClassInterfaceType.None)]
 public class WordEvents : IWordEvents {
   readonly Editor ed; readonly System.Runtime.InteropServices.ComTypes.IConnectionPoint point; readonly int cookie;
@@ -374,7 +374,7 @@ public class WordEvents : IWordEvents {
   }
   internal void Stop() { if (point != null) point.Unadvise(cookie); }
   public void WindowBeforeDoubleClick(object sel, ref bool cancel) {
-    try { if (!ed.Broken && Editor.IsOurs(sel)) { cancel = true; var h = ed.Handle; ed.BeginInvoke((Action)(() => { try { ed.Edit(); } catch (Exception e) { Log.Show("沒有打開編輯框。", e); } })); } } catch (Exception e) { Log.Write("DoubleClick " + e); }
+    try { if (!ed.Broken && (Editor.IsOurs(sel) || Bridge.IsOldEquation(sel))) { cancel = true; var h = ed.Handle; ed.BeginInvoke((Action)(() => { try { ed.Edit(); } catch (Exception e) { Log.Show("沒有打開編輯框。", e); } })); } } catch (Exception e) { Log.Write("DoubleClick " + e); }
   }
 }
 
@@ -430,7 +430,15 @@ public class Bridge {
         if (a.StartsWith("LaTeX")) return "<x><docPr descr=\"" + System.Security.SecurityElement.Escape(a) + "\"/></x>";
       }
     } catch (Exception e) { Log.Write("AltText " + e.Message); }
-    return (string)r.WordOpenXML;
+    string all = (string)r.WordOpenXML;
+    // MathType、方程式編輯器 3.0：只取嵌入物件本身
+    var m = Regex.Match(all, "<pkg:part [^>]*pkg:name=\"[^\"]*embeddings/oleObject[^\"]*\"[^>]*>\\s*<pkg:binaryData>([^<]*)</pkg:binaryData>");
+    if (m.Success && !all.Contains("<m:oMath")) return "<x><part name=\"embeddings/oleObject\">" + m.Groups[1].Value + "</part></x>";
+    return all;
+  }
+  // 舊的 MathType／方程式編輯器物件
+  internal static bool IsOldEquation(dynamic sel) {
+    try { if (sel.InlineShapes.Count != 1) return false; dynamic i = sel.InlineShapes.Item(1); int t = (int)i.Type; return (t == 1 || t == 2) && ((string)i.OLEFormat.ProgID ?? "").StartsWith("Equation"); } catch { return false; }
   }
   public string GetXml(int h) { return Try(() => EquationXml(ranges[h])); }
   public string InsertXml(int h, string xml, bool caret) { return Try(() => { PutXml(ranges[h], xml, caret); return ""; }); }

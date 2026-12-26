@@ -7,20 +7,33 @@ MathLive.MathfieldElement.fontsDirectory = new URL('vendor/fonts', document.base
 MathLive.MathfieldElement.soundsDirectory = null;
 const saved = (k, d) => { try { return JSON.parse(localStorage.getItem('eq.o.' + k)) ?? d; } catch { return d; } };
 let st = { pt: 12, color: '#000000' }, busy = false;
-const tex = () => Eq.bigFrac(Eq.plain(mf.value).trim()); // 分數一律正常大小；上下標裡的才縮小
+const tex = () => fromEdit(Eq.bigFrac(Eq.plain(mf.value).trim())); // 分數一律正常大小；上下標裡的才縮小
+// 長除法在編輯時畫成「右括弧＋上橫線」，寫進文件前再轉回來
+function grab(s, i) { let d = 0; for (let j = i; j < s.length; j++) { if (s[j] === '\\') { j++; continue; } if (s[j] === '{') d++; else if (s[j] === '}' && !--d) return j; } return -1; }
+function swap(s, from, open, close, tail) {
+  let at = 0, i;
+  while ((i = s.indexOf(from, at)) >= 0) {
+    let b = i + from.length - 1; if (s[b] !== '{') { b = s.indexOf('{', b); } const e = grab(s, b); if (e < 0) break;
+    if (tail && !s.startsWith(tail, e + 1)) { at = i + 1; continue; }
+    s = s.slice(0, i) + open + s.slice(b, e + 1) + close + s.slice(e + 1 + (tail || '').length); at = i + open.length;
+  }
+  return s;
+}
+const toEdit = s => swap(s.replace(/\\enclose\{longdiv\}\s*(\[[^\]]*\])?\s*\{/g, '\\enclose{longdiv}\u0001{'), '\\enclose{longdiv}\u0001{', '\\left)\\overline', '\\right.');
+const fromEdit = s => swap(s.replace(/\\left\)\s*\\overline\s*\{/g, '\\left)\\overline{').replace(/\}\s*\\right\s*\./g, '}\\right.'), '\\left)\\overline{', '\\enclose{longdiv}', '', '\\right.');
 const wrapSel = s => s.replace(/#@(?![_^])/g, '#0');
 function tip(s) { $('tip').textContent = s || TIP; $('tip').classList.toggle('bad', !!s); fit(); }
 function fit() {
   requestAnimationFrame(() => { const b = $('box').getBoundingClientRect(), m = mf.getBoundingClientRect(), k = devicePixelRatio; H.Size(Math.ceil(b.width * k), Math.ceil(b.height * k), Math.ceil(m.height * k)); });
 }
 function changed() {
-  const t = tex(), need = /\\hline|longdiv/.test(t); $('pv').hidden = !need; // 這幾種 MathLive 畫不出線，附上完成後的樣子
+  const t = tex(), need = /\\hline/.test(t); $('pv').hidden = !need; // 表格橫線 MathLive 畫不出來，附上完成後的樣子
   if (need) try { $('pv').innerHTML = Eq.svg(t.replace(/\{\}/g, '{\\square}'), { size: st.css * .75 }).xml; } catch { $('pv').hidden = true; }
   tip();
 }
 function put(t) {
   const hole = /#[?@]/.test(t);
-  mf.insert(wrapSel(t), { selectionMode: hole ? 'placeholder' : 'after', format: 'latex', focus: true }); changed();
+  mf.insert(toEdit(wrapSel(t)), { selectionMode: hole ? 'placeholder' : 'after', format: 'latex', focus: true }); changed();
 }
 async function xml(t) {
   if (saved('w-mode', 'img') === 'omml') {
@@ -41,7 +54,8 @@ window.ED = {
   async open(o) {
     await Eq.ready(); busy = false; st = o; setup(); mf.style.fontSize = o.css + 'px'; mf.style.color = o.color;
     let t = o.tex || ''; if (o.xml) { let why = ''; try { t = Eq.fromFlatOpc(o.xml) || ''; } catch (e) { why = '（' + e.message + '）'; } if (!t) { H.Fail('讀不出選取的算式，原來的內容沒有改動。' + why); return; } }
-    mf.setValue(t, { silenceNotifications: true }); mf.executeCommand('moveToMathfieldEnd');
+    if (o.ole) { st.color = window.Mtef.color() || '#000000'; mf.style.color = st.color; } // 舊 MathType 保留原來的顏色
+    mf.setValue(toEdit(t), { silenceNotifications: true }); mf.executeCommand('moveToMathfieldEnd');
     const add = o.id ? EQS[o.id] : o.add; if (add) { if (o.wrap) { mf.setValue(o.wrap, { silenceNotifications: true }); mf.executeCommand('selectAll'); } put(add); }
     mf.focus(); changed();
   },

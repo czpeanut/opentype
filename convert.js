@@ -493,6 +493,7 @@ function svg(tex, o = {}) { // o: size(pt) color display
   const w = Math.max(vb[2], 100) * k, h = vb[3] * k, depth = (vb[1] + vb[3]) * k;
   s.setAttribute('width', w.toFixed(3) + 'pt'); s.setAttribute('height', h.toFixed(3) + 'pt'); s.removeAttribute('style'); s.removeAttribute('focusable'); s.removeAttribute('role');
   s.querySelectorAll('mjx-assistive-mml').forEach(x => x.remove());
+  flatten(s);
   // MathJax 的格線與外框靠網頁 CSS，獨立檔案必須把樣式寫進去
   s.querySelectorAll('line, rect[data-frame]').forEach(l => {
     l.setAttribute('stroke', 'currentColor'); l.setAttribute('stroke-width', '70'); if (l.localName === 'rect') l.setAttribute('fill', 'none');
@@ -501,6 +502,21 @@ function svg(tex, o = {}) { // o: size(pt) color display
   let out = new XMLSerializer().serializeToString(s).replace(/currentColor/g, o.color || '#000000');
   if (!/xmlns="/.test(out)) out = out.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
   return { xml: out, w, h, depth };
+}
+// MathJax 用「內嵌 svg＋裁切」畫可伸縮的橫線與直線，Word 等軟體不一定認得；換成等大的長方形
+function flatten(s) {
+  const nest = [...s.querySelectorAll('svg')]; if (!nest.length || !document.body) return;
+  const box = document.createElement('div'); box.style.cssText = 'position:absolute;left:0;top:0;visibility:hidden;pointer-events:none'; const home = s.parentNode; box.append(s); document.body.append(box);
+  try {
+    for (const n of nest) {
+      const g = n.querySelector('path,use,rect'); if (!g) continue;
+      const b = g.getBBox(), m = n.parentNode.getScreenCTM().inverse().multiply(g.getScreenCTM());
+      const P = [[b.x, b.y], [b.x + b.width, b.y + b.height]].map(([x, y]) => [m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f]), v = k => parseFloat(n.getAttribute(k) || 0);
+      const x0 = Math.max(v('x'), Math.min(P[0][0], P[1][0])), x1 = Math.min(v('x') + v('width'), Math.max(P[0][0], P[1][0])), y0 = Math.max(v('y'), Math.min(P[0][1], P[1][1])), y1 = Math.min(v('y') + v('height'), Math.max(P[0][1], P[1][1]));
+      if (x1 <= x0 || y1 <= y0) { n.remove(); continue; }
+      const r = document.createElementNS('http://www.w3.org/2000/svg', 'rect'); for (const [k, q] of [['x', x0], ['y', y0], ['width', x1 - x0], ['height', y1 - y0]]) r.setAttribute(k, +q.toFixed(2)); r.setAttribute('stroke', 'none'); n.replaceWith(r);
+    }
+  } finally { if (home) home.append(s); box.remove(); }
 }
 async function png(sv, dpi = 600, bg) {
   const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(sv.xml); await img.decode();
@@ -601,8 +617,9 @@ async function convertPart(env) {
     try {
       const bin = rel && await env.readBin(rel.target); if (!bin) throw Error('找不到內嵌資料');
       const tex = root.Mtef.fromOle(bin); if (!tex) throw Error('空白方程式');
+      const own = root.Mtef.color().slice(1); // 物件自己的顏色，和旁邊文字無關
       const mark = doc.createElementNS(W, 'w:MARK'); r.parentNode.insertBefore(mark, r.nextSibling);
-      jobs.push({ mark, tex, disp: false, inf: info(r, p), kind: 'MathType', drop: () => { ob.remove(); if (!kids(r).some(k => k.localName !== 'rPr')) r.remove(); }, r, p });
+      jobs.push({ mark, tex, disp: false, inf: { ...info(r, p), color: own && own !== '000000' ? own : undefined }, kind: 'MathType', drop: () => { ob.remove(); if (!kids(r).some(k => k.localName !== 'rPr')) r.remove(); }, r, p });
     } catch (e) { log.push({ ok: false, kind: 'MathType', tex: '(MathType 物件)', msg: e.message }); }
   }
   // 3. Word 方程式
@@ -732,7 +749,9 @@ const b64 = async bl => { const u = new Uint8Array(await bl.arrayBuffer()); let 
 async function picOpc(tex, o = {}) {
   const sv = svg(tex, o), n = 1000 + Math.floor(Math.random() * 1e8), part = (e, t, d) => `<pkg:part pkg:name="/word/media/eq1.${e}" pkg:contentType="${t}" pkg:compression="store"><pkg:binaryData>${d}</pkg:binaryData></pkg:part>`;
   const run = picXml({ png: 'rIdP', svg: 'rIdS' }, sv, o.alt || tex, n, false);
-  return flatOpc(run).replace('</pkg:package>', `<pkg:part pkg:name="/word/_rels/document.xml.rels" pkg:contentType="application/vnd.openxmlformats-package.relationships+xml"><pkg:xmlData><Relationships xmlns="${RELNS}"><Relationship Id="rIdP" Type="${R}/image" Target="media/eq1.png"/><Relationship Id="rIdS" Type="${R}/image" Target="media/eq1.svg"/></Relationships></pkg:xmlData></pkg:part>${part('png', 'image/png', await b64(await png(sv)))}${part('svg', 'image/svg+xml', await b64(new Blob([sv.xml])))}</pkg:package>`)
+  // 字級與顏色也記在這個字元上，下次修改才不會變
+  const keep = run.replace(/<w:position w:val="(-?\d+)"\/>/, `<w:color w:val="${(o.color || '#000000').slice(1)}"/><w:position w:val="$1"/><w:sz w:val="${Math.round((o.size || 12) * 2)}"/><w:szCs w:val="${Math.round((o.size || 12) * 2)}"/>`);
+  return flatOpc(keep).replace('</pkg:package>', `<pkg:part pkg:name="/word/_rels/document.xml.rels" pkg:contentType="application/vnd.openxmlformats-package.relationships+xml"><pkg:xmlData><Relationships xmlns="${RELNS}"><Relationship Id="rIdP" Type="${R}/image" Target="media/eq1.png"/><Relationship Id="rIdS" Type="${R}/image" Target="media/eq1.svg"/></Relationships></pkg:xmlData></pkg:part>${part('png', 'image/png', await b64(await png(sv)))}${part('svg', 'image/svg+xml', await b64(new Blob([sv.xml])))}</pkg:package>`)
     .replace('<w:document ', '<w:document xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture" xmlns:r="' + R + '" ');
 }
 const template = t => t.replace(/#[?@]/g, '\\unicode{xE0FF}');
