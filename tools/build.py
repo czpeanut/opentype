@@ -1,4 +1,4 @@
-"""由 index.html 與 palette.js 產生 word.html、manifest.xml、shortcuts.json、icons/ 與安裝檔。
+"""由 index.html 與 palette.js 產生 word.html、manifest.xml、shortcuts.json、icons/（網頁增益集與 Mac 用）。Windows 版見 build_native.py。
 改完按鈕或網址後執行：python3 tools/build.py
 需要 node；重畫圖示另需 playwright（加 --icons）。"""
 import json, os, subprocess, sys
@@ -78,14 +78,6 @@ open('manifest.xml', 'w', encoding='utf8').write(f'''<?xml version="1.0" encodin
   <ExtendedOverrides Url="{BASE}shortcuts.json"></ExtendedOverrides>
 </OfficeApp>
 ''')
-
-# 啟動文件：沿用微軟 office-addin-dev-settings（MIT）的範本，打開就會載入插件
-import zipfile
-with zipfile.ZipFile('tools/launch-template.docx') as z, zipfile.ZipFile('Start-OpenType.docx', 'w', zipfile.ZIP_DEFLATED) as out:
-    for n in z.namelist():
-        d = z.read(n)
-        if n.endswith('/webextension.xml'): d = d.replace(b'00000000-0000-0000-0000-000000000000', GUID.encode()).replace(b'1.0.0.0', VERSION.encode())
-        out.writestr(n, d)
 
 keys = [('toggleTex', '切換 TeX', 'J'), ('showEditor', '打開算式編輯器', 'Q'), ('editSelected', '修改選取的算式', 'U')]
 json.dump({'actions': [{'id': i, 'type': 'ExecuteFunction', 'name': n} for i, n, _ in keys],

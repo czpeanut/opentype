@@ -1,13 +1,12 @@
 # OpenType — Word 算式編輯器
 
-## 安裝
+## 安裝（Windows）
 
-1. 下載整個資料夾並解壓縮，關掉 Word。
-2. Windows 雙擊 `install-windows.bat`：安裝 KaTeX 字型、登記插件，並打開 `Start-OpenType.docx` 載入 OpenType。
-3. 之後使用上方「OpenType」索引標籤。沒看到時按「常用 → 增益集」選 OpenType，或雙擊 `Start-OpenType.docx`。
+1. 關掉 Word，執行 [OpenType-Setup.exe](https://czpeanut.github.io/opentype/OpenType-Setup.exe)。不需要系統管理員，也不需要網路。
+2. 之後每次打開 Word，上方都有「OpenType」索引標籤。
 
-網站：https://czpeanut.github.io/opentype/ 。只有功能區按鈕改變時才需要重裝，其他更新重開 Word 就會生效。
-移除：`uninstall-windows.bat`。放回 MathType 工具列：`restore-mathtype.bat`。
+安裝檔沒有數位簽章，Windows 可能顯示「已保護您的電腦」，按「其他資訊 → 仍要執行」。大量安裝可用 `OpenType-Setup.exe /S`。
+移除：Windows「設定 → 應用程式」裡的 OpenType；安裝時停用的 MathType 工具列會一併放回。
 
 ## 使用方式
 
@@ -19,13 +18,10 @@
 
 GitHub Pages 使用 `gh-pages` 分支。改完 `main` 後執行 `git push origin main main:gh-pages`。
 
-## 快速鍵（Word 2408 版以後）
+## 鍵盤操作
 
-| 按鍵 | 動作 |
-|---|---|
-| Ctrl+Alt+J | $LaTeX$ 與方程式互換 |
-| Ctrl+Alt+Q | 打開編輯器 |
-| Ctrl+Alt+U | 修改選取的算式 |
+按 Alt，再依序按 O、T，接著按：F 分數、R 根號、H 次方、L 下標、V 向量、J 切換 TeX、U 修改算式、E 工具列。
+常用按鈕也可以按右鍵「新增至快速存取工具列」，就能用 Alt+數字插入。
 
 ## 檔案
 
@@ -34,6 +30,9 @@ GitHub Pages 使用 `gh-pages` 分支。改完 `main` 後執行 `git push origin
 - `mtef.js`：MathType 舊方程式解析
 - `app.js`：介面與 Word 操作
 - `palette.js`：所有按鈕、公式與 Word 功能區選單的內容，增減按鈕只改這裡
-- `tools/build.py`：改完後重新產生 `word.html`、`manifest.xml` 與圖示
+- `native/`：Windows 本機增益集（`OpenType.cs`）、安裝檔腳本（`setup.nsi`）、側邊欄接線（`host.js`）
+- `tools/build_native.py`：重新產生 Windows 版安裝檔
+- `tools/build.py`：重新產生網頁增益集的 `word.html`、`manifest.xml` 與圖示（Mac 用）
+- `native/lib/`：Microsoft WebView2 SDK 元件（微軟授權可隨程式散布）
 - `vendor/`：MathLive（MIT）、MathJax（Apache-2.0）、JSZip（MIT）
 - `fonts/latinmodern-math.otf`：Latin Modern Math，GUST Font License，http://www.gust.org.pl/fonts/licenses/GUST-FONT-LICENSE.txt

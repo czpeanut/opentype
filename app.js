@@ -208,7 +208,7 @@ for (const id of ['wrap', 'size', 'color', 'big', 'slash', 'half', 'o-big', 'o-n
 }
 setOpt();
 const KEYS = [['ctrl+f', '\\dfrac{#@}{#?}', '分數'], ['ctrl+r', '\\sqrt{#@}', '根號'], ['ctrl+h', '#@^{#?}', '上標'], ['ctrl+l', '#@_{#?}', '下標'], ['ctrl+j', '#@_{#?}^{#?}', '上下標'], ['ctrl+9', '\\left(#@\\right)', '小括號'], ['ctrl+[', '\\left[#@\\right]', '中括號'], ['ctrl+i', '\\int_{#?}^{#?}{#?}\\,dx', '定積分'], ['ctrl+m', '\\begin{bmatrix}#?&#?&#?\\\\#?&#?&#?\\\\#?&#?&#?\\end{bmatrix}', '3×3 矩陣']];
-const WKEYS = [['Ctrl+Alt+J', 'Word 內：$…$ 與方程式互換（Toggle TeX）'], ['Ctrl+Alt+Q', 'Word 內：打開算式編輯器'], ['Ctrl+Alt+U', 'Word 內：修改選取的算式']];
+const WKEYS = [['Alt、O T、F', 'Word 內：分數（R 根號、H 次方、L 下標、V 向量）'], ['Alt、O T、J', 'Word 內：$…$ 與方程式互換'], ['Alt、O T、U', 'Word 內：修改游標所在的算式'], ['Alt、O T、E', 'Word 內：打開編輯工具列']];
 const TYPED = [['/', '分數'], ['^', '次方'], ['_', '下標'], ['sqrt', '根號'], ['pi、theta、alpha', '希臘字母'], ['<=、>=、!=', '≤、≥、≠'], ['//', '平行'], ['vec', '向量（半箭頭）'], ['\\ray', '射線（全箭頭）'], ['Tab', '跳到下一格'], ['\\', '輸入 LaTeX 指令']];
 $('keys').innerHTML = [...KEYS.map(k => [k[0].replace('ctrl', 'Ctrl').replace(/\+(.)$/, (m, c) => '+' + c.toUpperCase()), k[2]]), ...WKEYS, ...TYPED].map(([a, b]) => `<tr><td><kbd>${Eq.esc(a)}</kbd></td><td>${b}</td></tr>`).join('');
 mf.addEventListener('keydown', e => {
