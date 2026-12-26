@@ -23,15 +23,18 @@ function setOpt() {
 }
 
 /* ---------- 按鈕盤（內容在 palette.js） ---------- */
-const { PIN, LEVELS } = Palette;
+const { PIN, SYMBOLS, TEMPLATES, TABS: LEVELS } = Palette;
+let mode = 'compose', place = null; // Word 裡預設 direct：按鈕直接寫進文件
 let level = store.get('level', '高中'), topic = store.get('topic', {});
 const blank = s => s.replace(/#[?@]/g, '{\\square}');
-const insert = (tex, whole) => { mf.insert(wrapSel(tex), { selectionMode: /#[?@]/.test(tex) ? 'placeholder' : 'after', focus: true }); sync(); if (whole) toast('已放進編輯區'); };
+const insert = (tex, whole) => {
+  if (mode === 'direct') return place(tex, true);
+  mf.insert(wrapSel(tex), { selectionMode: /#[?@]/.test(tex) ? 'placeholder' : 'after', focus: true }); sync(); if (whole) toast('已放進編輯區'); };
 function key([tex, name, view], label) {
   const b = document.createElement('button'), v = view || blank(tex);
   const m = show(/^[\^']/.test(v) ? '\\square' + v : v);
   b.title = name; b.setAttribute('aria-label', name);
-  if (label) { b.innerHTML = '<i></i><span></span>'; b.firstChild.innerHTML = m; b.lastChild.textContent = name; if (/array|matrix|cases/.test(tex) && (tex.match(/&/g) || []).length > 5 || tex.replace(/\\[a-zA-Z]+|[{}#?]/g, '').length > 13 || (tex.match(/#[?@]/g) || []).length > 3 && /harpoon/.test(tex)) b.className = 'w'; }
+  if (label) { b.innerHTML = '<i></i><span class="n"></span>'; b.firstChild.innerHTML = m; b.lastChild.textContent = name; if (/array|matrix|cases/.test(tex) && (tex.match(/&/g) || []).length > 5 || tex.replace(/\\[a-zA-Z]+|[{}#?]/g, '').length > 13 || (tex.match(/#[?@]/g) || []).length > 3 && /harpoon/.test(tex)) b.className = 'w'; }
   else b.innerHTML = m;
   b.onclick = () => insert(tex);
   return b;
@@ -39,10 +42,11 @@ function key([tex, name, view], label) {
 function formula(name, tex, onDelete) {
   const li = document.createElement('li'), f = document.createElement('button'), x = document.createElement('button');
   f.className = 'f'; f.innerHTML = '<b></b><span></span>'; f.firstChild.textContent = name; f.lastChild.innerHTML = show(tex); if (!name) f.firstChild.remove();
-  f.title = '放進編輯區'; f.onclick = () => insert(tex, true);
+  f.title = mode === 'direct' ? '插入文件' : '放進編輯區'; f.onclick = () => insert(tex, true);
   x.className = 'x'; const inWord = document.body.classList.contains('in-word');
-  x.textContent = inWord ? '插入' : '複製'; x.title = inWord ? '直接插入 Word' : '複製到 Word'; x.setAttribute('aria-label', x.title + '：' + (name || tex));
-  x.onclick = () => direct(tex); li.append(f, x);
+  const dir = mode === 'direct';
+  x.textContent = dir ? '修改' : inWord ? '插入' : '複製'; x.title = dir ? '先放進編輯區修改' : inWord ? '直接插入 Word' : '複製到 Word'; x.setAttribute('aria-label', x.title + '：' + (name || tex));
+  x.onclick = () => { if (dir) { setMode('compose'); load(tex); } else direct(tex); }; li.append(f, x);
   if (onDelete) { const d = document.createElement('button'); d.className = 'x'; d.textContent = '×'; d.setAttribute('aria-label', '刪除'); d.onclick = onDelete; li.append(d); }
   return li;
 }
@@ -54,7 +58,7 @@ function put3(t, f) {
 function drawPal() {
   if (level !== '我的' && !LEVELS[level]) level = '高中';
   const q = $('q').value.trim().toLowerCase();
-  $('levels').innerHTML = [...Object.keys(LEVELS).slice(0, 2), '我的', '更多'].map(k => `<button aria-pressed="${!q && k === level}">${k}</button>`).join('');
+  $('levels').innerHTML = [...Object.keys(LEVELS), '我的'].map(k => `<button aria-pressed="${!q && k === level}">${k}</button>`).join('');
   if (q) { // 搜尋全部單元
     $('topics').replaceChildren(); const t = [], f = [], seen = new Set();
     for (const lv in LEVELS) for (const tp in LEVELS[lv]) {
@@ -62,6 +66,7 @@ function drawPal() {
       LEVELS[lv][tp].t.forEach(x => { if ((hit || x[1].toLowerCase().includes(q)) && !seen.has(x[0])) { seen.add(x[0]); t.push(x); } });
       LEVELS[lv][tp].f.forEach(x => { if ((hit || x[0].toLowerCase().includes(q)) && !seen.has(x[1])) { seen.add(x[1]); f.push(formula(...x)); } });
     }
+    for (const g of [...TEMPLATES, ...SYMBOLS]) g[2].forEach(x => { if ((g[0].includes(q) || x[1].toLowerCase().includes(q)) && !seen.has(x[0])) { seen.add(x[0]); t.push(x); } });
     put3(t, t.length || f.length ? f : [head('找不到。試試較短的關鍵字，例如「餘弦」「矩陣」。')]); return;
   }
   if (level === '我的') {
@@ -75,6 +80,26 @@ function drawPal() {
   put3(L[tp].t, L[tp].f.map(x => formula(...x)));
 }
 const note = s => { const li = document.createElement('li'); li.className = 'dim'; li.style.padding = '10px 0'; li.textContent = s; return li; };
+// 符號盤與範本盤：按一下在下方展開，再按一下收起；選完自動收起
+let open = null;
+function pop(btn, g, big) {
+  if (open) open.setAttribute('aria-expanded', false);
+  if (!btn || open === btn) { open = null; $('pop').hidden = true; return; }
+  open = btn; btn.setAttribute('aria-expanded', true); $('pop').hidden = false; $('pop').className = big ? 'big' : '';
+  $('pop').replaceChildren(...g[2].map(x => { const b = key(x, big), run = b.onclick; b.onclick = () => { pop(); run(); }; return b; }));
+}
+function drawPals() {
+  for (const [id, list, big] of [['sy', SYMBOLS, false], ['tp', TEMPLATES, true]]) $(id).replaceChildren(...list.map(g => {
+    const b = document.createElement('button'); b.innerHTML = '<i></i><span class="n"></span>'; b.firstChild.innerHTML = show(g[1]); b.lastChild.textContent = g[0];
+    b.setAttribute('aria-expanded', false); b.title = g[0]; b.onclick = () => pop(b, g, big); return b;
+  }));
+}
+function setMode(m) {
+  mode = m; document.body.classList.toggle('direct', m === 'direct');
+  document.querySelectorAll('#mode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m)); store.set('mode', m); drawPal();
+}
+$('mode').onclick = e => { const m = e.target.dataset.m; if (m) setMode(m); };
+drawPals();
 $('pin').replaceChildren(...PIN.map(x => key(x)));
 $('levels').onclick = e => { const b = e.target.closest('button'); if (b) { level = b.textContent; store.set('level', level); $('q').value = ''; drawPal(); } };
 $('topics').onclick = e => { const b = e.target.closest('button'); if (b) { topic[level] = b.textContent; store.set('topic', topic); drawPal(); } };
@@ -206,7 +231,8 @@ async function word() {
     editSelected: async () => { await pane(); await read(); },
     convertAll: async () => { await pane(); await convertDoc(); },
   };
-  const ribbon = {};
+  const ribbon = { eqInline: () => place('#?', true), eqDisplay: () => block('#?'), eqNumber: () => block('#?\\tag{#?}') };
+  for (const k of Object.keys(ribbon)) acts[k] = async () => { await booted; return ribbon[k](); };
   Palette.RIBBON.forEach(g => g.menus.forEach(m => m.items.forEach((x, i) => { acts['ins' + m.id + i] = async () => { if (!ribbon['ins' + m.id + i]) await booted; return ribbon['ins' + m.id + i](); }; })));
   let up; const booted = new Promise(r => { up = r; });
   for (const k in acts) Office.actions?.associate(k, async ev => { try { await acts[k](); } finally { ev?.completed?.(); } });
@@ -218,16 +244,23 @@ async function word() {
     const col = color && /^#[0-9a-f]{6}$/i.test(color) ? color : '#000000', asPic = $('w-mode').value === 'img';
     if (!asPic) {
       const o = Eq.omml(tex, { display: disp, size: size ? Math.round(size * 2) : 0, color: col === '#000000' ? '' : col.slice(1), font: $('o-font').value });
-      if (!o.warn.length) { rng.insertOoxml(Eq.flatOpc(disp ? `<m:oMathPara>${o.xml}</m:oMathPara>` : o.xml), 'Replace'); return; }
+      if (!o.warn.length) { return rng.insertOoxml(Eq.flatOpc(disp ? `<m:oMathPara>${o.xml}</m:oMathPara>` : o.xml), 'Replace'); }
     }
     const sv = Eq.svg(tex, { size: size || 12, color: col, display: disp }), png = new Uint8Array(await (await Eq.png(sv)).arrayBuffer());
     const pic = rng.insertInlinePictureFromBase64(toB64(png), 'Replace');
-    pic.altTextDescription = Eq.ALT + tex; pic.lockAspectRatio = false; pic.width = sv.w; pic.height = sv.h;
+    pic.altTextDescription = Eq.ALT + tex; pic.lockAspectRatio = false; pic.width = sv.w; pic.height = sv.h; return pic;
   }
-  const place = (t, blankOk) => run(async c => {
+  place = (t, blankOk) => run(async c => {
     const r = c.document.getSelection(); r.load('font/size,font/color'); await c.sync();
-    await put(r, blankOk ? Eq.template(t) : t, false, r.font.size, r.font.color); await c.sync();
-    if (!blankOk) remember(t); say('已插入。');
+    const hole = /#[?@]/.test(t), g = await put(r, blankOk ? Eq.template(t) : t, false, r.font.size, r.font.color); await c.sync();
+    if (!hole && g?.select) try { g.select('End'); await c.sync(); } catch { } // 游標停在剛插入的內容後面，可以接著打
+    if (!hole) remember(t); say(hole ? '已插入，點虛線框填入內容。' : '已插入。');
+  })();
+  // 獨立成行、置中；有編號時編號靠右
+  const block = t => run(async c => {
+    const r = c.document.getSelection(); r.load('font/size,font/color'); await c.sync();
+    const x = Eq.omml(Eq.template(t), { display: true, size: Math.round((r.font.size || 12) * 2), font: $('o-font').value }).xml;
+    r.insertOoxml(Eq.flatOpc(`<m:oMathPara>${x}</m:oMathPara>`), 'Replace'); await c.sync(); say('已插入，點虛線框填入內容。');
   })();
   direct = t => place($('big').checked ? Eq.bigFrac(t) : t);
   // 功能區選單：直接插入範本，空格留給老師在 Word 裡填
@@ -237,7 +270,7 @@ async function word() {
     place(t);
   };
   const selected = async c => { const x = c.document.getSelection().getOoxml(); await c.sync(); return Eq.fromFlatOpc(x.value); };
-  const read = run(async c => { const t = await selected(c); if (t) { load(t); say('已讀入，改好後按「插入到 Word」取代原算式。'); mf.focus(); } else say('請先在 Word 裡選取一個算式。'); });
+  const read = run(async c => { const t = await selected(c); if (t) { setMode('compose'); load(t); say('已讀入，改好後按「插入到 Word」取代原算式。'); mf.focus(); } else say('請先在 Word 裡選取一個算式。'); });
   $('w-read').onclick = read;
 
   // 同 MathType 的 Toggle TeX：$…$ → 方程式；選到的是方程式就還原成 $…$
@@ -290,7 +323,7 @@ async function word() {
     $('w-all').disabled = false;
   }
   $('w-all').onclick = convertDoc;
-  drawPal(); up();
+  setMode(store.get('mode', 'direct')); up();
 }
 
 /* ---------- 啟動 ---------- */

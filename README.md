@@ -2,11 +2,21 @@
 
 ## 安裝
 
-1. 網站由 GitHub Pages 提供（Settings → Pages → main 分支）：https://czpeanut.github.io/opentype/
+1. 網站由 GitHub Pages 提供：https://czpeanut.github.io/opentype/
 2. Windows：關掉 Word，雙擊 `install-windows.bat`，重開 Word，上方出現「OpenType」索引標籤。Mac 執行 `install-mac.command`。
 3. 換用其他網址時，把 `manifest.xml` 裡的 `https://czpeanut.github.io/opentype/` 全部取代，再重新執行安裝檔。
 
 其他老師只需要 `manifest.xml` 和安裝檔。更新網站檔案後，Word 重開就是新版，不必重裝。
+
+## 使用方式
+
+- **直接寫進文件**（預設）：游標點在文件裡，按功能區或側邊欄的按鈕，算式直接出現在文件中，點虛線框填內容，不必開另一個視窗。
+- **先在這裡組好**：在側邊欄的輸入框組好再插入，適合長算式。
+- 介面由上到下：符號盤、範本盤、最常用、國中／高中分類大按鈕與公式。
+
+## 更新網站
+
+GitHub Pages 使用 `gh-pages` 分支。改完 `main` 後執行 `git push origin main main:gh-pages`。
 
 ## 快速鍵（Word 2408 版以後）
 

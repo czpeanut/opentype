@@ -48,36 +48,90 @@ h1{font-size:24px;line-height:1.2;margin:0;padding-bottom:12px}h1 small{font-siz
 <main>
 
 <style>
-.in-word h1{display:none}.in-word header{margin-bottom:8px}.in-word header>div{padding:4px 8px 0}.in-word main{padding:0 8px 24px}.in-word .panel{padding:10px}.in-word .web{display:none}
-body:not(.in-word) .wd{display:none!important}
-.work{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:16px;align-items:start}
-@media(max-width:900px){.work{grid-template-columns:minmax(0,1fr);gap:8px}}
-@media(min-width:901px){#ed{position:sticky;top:12px}}
-.in-word #ed{display:contents}.in-word #stick{position:sticky;top:0;z-index:3;background:var(--panel);padding:8px 10px 10px;border-radius:0 0 10px 10px;box-shadow:0 2px 0 var(--line)}
-.in-word #act{margin:0!important;background:var(--panel);border-radius:10px;padding:8px 10px}.in-word #act button{flex:1 1 auto;padding:0 8px;font-size:15px}.in-word #w-msg{margin:0;padding:0 4px}
-.in-word #stick .ic{width:40px}.in-word #stick .go{padding:0 8px}.in-word #pal #topics{grid-template-columns:repeat(4,minmax(0,1fr))}.in-word #pal #topics button{font-size:14px}
-.in-word details{order:9;margin:0;border:0;background:var(--panel);border-radius:10px;padding:0 10px 8px}.in-word math-field{min-height:76px;font-size:22px;padding:8px}
-math-field{display:block;width:100%;min-height:130px;font-size:30px;padding:14px;border:2px solid var(--ink);border-radius:8px;background:#fff;color:#111;margin:0 0 8px;--hue:10;--selection-background-color:#ffd8cf;--contains-highlight-background-color:transparent;--caret-color:#c8371e;--placeholder-color:#c8371e;--smart-fence-color:#777}
-math-field::part(menu-toggle){display:none}
-@media(pointer:fine){math-field::part(virtual-keyboard-toggle){display:none}}
-math-field:focus-within{outline:3px solid var(--brick);outline-offset:1px}
-@media(max-width:600px){math-field{font-size:24px;min-height:92px;padding:10px 8px}}
+.in-word h1{display:none}.in-word header{margin-bottom:6px}.in-word header>div{padding:4px 6px 0}.in-word main{padding:0 6px 24px}.in-word .panel{padding:8px}.in-word .web{display:none!important}
+body:not(.in-word) .wd,.direct .cp{display:none!important}
+#v-edit{max-width:1000px;margin:0 auto;display:grid;gap:8px}
 .bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.bar+.bar{margin-top:8px}
 .bar .grow{flex:1 1 auto}
 .bar label{display:inline-flex;gap:8px;align-items:center;font-size:15px;min-height:44px;margin-right:10px}
 .bar input[type=number]{width:76px}.bar input[type=color]{width:44px;height:44px;padding:4px;border:1px solid var(--line);border-radius:6px;background:var(--panel)}
 .bar input[type=checkbox]{width:20px;height:20px;accent-color:var(--brick)}
-.ic{width:44px;padding:0;display:inline-grid;place-items:center}.ic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#mx{background:var(--key);border-radius:8px;padding:6px 10px}
-#w-msg{margin:8px 0 0}
-details{border-top:1px solid var(--line);margin-top:10px}summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700}summary::before{content:"＋";width:1.4em;color:var(--brick)}details[open]>summary::before{content:"－"}
-#src{display:block;width:100%;min-height:84px;border:1px solid var(--line);border-radius:6px;background:var(--key);padding:10px;font:16px/1.5 ui-monospace,Consolas,Menlo,monospace;resize:vertical}
-#err{color:var(--brick);font-size:15px}
+.seg{display:flex;flex:none;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--panel)}
+.seg button,#pal .seg button{border:0;border-radius:0;background:none;padding:0 12px;min-height:40px}
+.seg button[aria-pressed=true],#pal .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:700}
+#mode button{flex:1}
+#w-msg{margin:0;padding:0 2px}
+#act button{flex:1 1 auto;padding:0 8px;font-size:15px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:8px;max-width:90vw;opacity:0;pointer-events:none;transition:opacity .15s;z-index:9}
+#toast.on{opacity:1}
 </style>
 <section id="v-edit" role="tabpanel" aria-labelledby="t-edit">
-  <div class="work">
-    <div class="panel" id="ed">
-      <div id="stick">
+  <div class="seg wd" id="mode" role="group" aria-label="編輯方式"><button data-m="direct" aria-pressed="true">直接寫進文件</button><button data-m="compose" aria-pressed="false">先在這裡組好</button></div>
+  <p class="dim wd" id="w-msg" role="status">在 Word 點好游標，按下面的按鈕，算式就直接出現在文件裡；虛線框點進去就能填。</p>
+  <style>
+  #pal button{background:var(--key);border-color:transparent;padding:4px;line-height:1.2;overflow:hidden}
+  #pal button:hover{border-color:var(--brick)}#pal button *{pointer-events:none}#pal .ML__latex{max-width:none}
+  .pals{display:grid;gap:3px;margin-bottom:3px}
+  #sy{grid-template-columns:repeat(10,minmax(0,1fr))}#tp{grid-template-columns:repeat(8,minmax(0,1fr))}
+  .pals button{min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:2px}
+  .pals i{font-style:normal;font-size:15px;flex:1;display:grid;place-items:center;max-height:34px}#tp i{font-size:13px}
+  .pals span.n{font-size:13px;color:var(--dim);white-space:nowrap}
+  #pal .pals button[aria-expanded=true]{background:var(--ink);color:var(--bg)}#pal .pals button[aria-expanded=true] .n{color:var(--bg)}
+  @media(max-width:700px){#sy{grid-template-columns:repeat(5,minmax(0,1fr))}#tp{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  #pop{border:2px solid var(--ink);border-radius:8px;padding:6px;margin:3px 0 6px;display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:4px}
+  #pop.big{grid-template-columns:repeat(auto-fill,minmax(82px,1fr))}
+  #pop button{min-height:46px}
+  #pin{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:3px;padding:6px 0;border-block:1px solid var(--line)}
+  #pin button{min-height:44px;font-size:15px}
+  @media(max-width:700px){#pin{grid-template-columns:repeat(7,minmax(0,1fr))}}
+  .seek{display:flex;gap:6px;margin:8px 0 0}#q{flex:1;width:100%;font-size:16px;min-height:42px}
+  #topics{display:flex;flex-wrap:wrap;border-bottom:2px solid var(--ink);margin-top:6px}
+  #pal #topics button{min-height:40px;padding:0 10px;background:none;border:0;border-radius:6px 6px 0 0;font-size:15px;white-space:nowrap}
+  #pal #topics button[aria-selected=true]{background:var(--ink);color:var(--bg);font-weight:700}
+  .in-word #pal #topics button{padding:0 7px;font-size:14px;min-height:36px}
+  #big-bar{padding-top:8px}
+  body:not(.direct) #big-bar{height:236px;overflow-y:auto}
+  .in-word:not(.direct) #big-bar{height:210px}
+  .big,#tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:4px}
+  #tiles button,#pop.big button{min-height:72px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;gap:4px}
+  #tiles i,#pop.big i{font-style:normal;flex:1;display:grid;place-items:center;max-width:100%}
+  #tiles span.n,#pop.big span.n{font-size:13px;color:var(--dim)}
+  #tiles .w,#pop.big .w{grid-column:span 2}
+  #syms{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:3px;margin-top:4px}#syms button{min-height:44px}
+  #forms{list-style:none;margin:10px 0 0;padding:0}
+  #forms li{display:flex;gap:4px;border-top:1px solid var(--line)}
+  #pal #forms button{background:none;border-radius:0}
+  #forms .f{flex:1;display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;text-align:start;padding:8px 2px;min-height:50px}
+  #forms .f b{flex:0 0 7em;font-size:15px;font-weight:500;color:var(--dim)}
+  #forms .f>span{max-width:100%;overflow:hidden;padding:2px 0}
+  #tiles svg,#forms svg,#pv svg,#pop svg{max-width:100%;height:auto}
+  #pal #forms .x{flex:none;color:var(--brick);font-weight:700;padding:0 8px}
+  #forms .f:hover b{color:var(--brick)}#forms h3{font-size:16px;margin:0 0 4px}
+  </style>
+  <div class="panel" id="pal">
+    <div class="pals" id="sy" aria-label="符號盤"></div>
+    <div class="pals" id="tp" aria-label="範本盤"></div>
+    <div id="pop" hidden></div>
+    <div id="pin" aria-label="最常用"></div>
+    <div class="seek"><div class="seg" id="levels" role="group" aria-label="學程"></div><input type="text" id="q" placeholder="找：餘弦、根號、距離" aria-label="搜尋公式與符號" autocomplete="off"></div>
+    <div id="topics" role="tablist" aria-label="單元"></div>
+    <div id="big-bar"><div id="tiles"></div><div id="syms"></div><ul id="forms"></ul></div>
+  </div>
+  <style>
+  math-field{display:block;width:100%;min-height:170px;font-size:32px;padding:14px;border:2px solid var(--ink);border-radius:8px;background:#fff;color:#111;margin:0 0 8px;--hue:10;--selection-background-color:#ffd8cf;--contains-highlight-background-color:transparent;--caret-color:#c8371e;--placeholder-color:#c8371e;--smart-fence-color:#777}
+  math-field::part(menu-toggle){display:none}
+  @media(pointer:fine){math-field::part(virtual-keyboard-toggle){display:none}}
+  math-field:focus-within{outline:3px solid var(--brick);outline-offset:1px}
+  @media(max-width:700px){math-field{font-size:24px;min-height:100px;padding:10px 8px}}
+  .in-word:not(.direct) #ed{display:contents}.in-word:not(.direct) #stick{position:sticky;bottom:0;z-index:3;background:var(--panel);padding:8px;border-radius:10px 10px 0 0;box-shadow:0 -2px 0 var(--ink)}.in-word:not(.direct) math-field{min-height:64px;margin-bottom:6px}.in-word:not(.direct) :is(#act,details){margin:0;border:0;background:var(--panel);border-radius:10px;padding:0 8px 6px}.in-word:not(.direct) #act{padding-top:6px}.in-word:not(.direct) #big-bar{height:auto;overflow:visible}
+  .ic{width:44px;padding:0;display:inline-grid;place-items:center}.ic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.in-word .ic{width:40px}
+  #mx{background:var(--key);border-radius:8px;padding:6px 10px}
+  details{border-top:1px solid var(--line);margin-top:8px}summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700}summary::before{content:"＋";width:1.4em;color:var(--brick)}details[open]>summary::before{content:"－"}.direct #d-set{border:0;margin:0}
+  #src{display:block;width:100%;min-height:84px;border:1px solid var(--line);border-radius:6px;background:var(--key);padding:10px;font:16px/1.5 ui-monospace,Consolas,Menlo,monospace;resize:vertical}
+  #err{color:var(--brick);font-size:15px}
+  </style>
+  <div class="panel" id="ed">
+      <div id="stick" class="cp">
         <math-field id="mf" aria-label="算式輸入區"></math-field>
         <div class="bar">
           <button class="go grow wd" id="w-insert">插入到 Word</button>
@@ -92,13 +146,12 @@ details{border-top:1px solid var(--line);margin-top:10px}summary{min-height:44px
         <div class="bar" id="mx" hidden><span class="dim">矩陣／聯立</span><button data-cmd="addRowAfter">加一列</button><button data-cmd="addColumnAfter">加一行</button><button data-cmd="removeRow">刪列</button><button data-cmd="removeColumn">刪行</button></div>
         <div id="err" role="status"></div>
       </div>
-      <div class="bar wd" id="act" style="margin-top:8px"><button id="w-read">修改選取</button><button id="w-sel">$…$ ↔ 方程式</button><button id="w-all">轉換整份</button></div>
-      <p class="dim wd" id="w-msg" role="status">在 Word 點好位置，按下方按鈕組出算式，再按「插入到 Word」。</p>
-      <details id="d-src"><summary>LaTeX 原始碼</summary>
+      <div class="bar wd" id="act"><button id="w-read">修改選取的算式</button><button id="w-sel">$…$ ↔ 方程式</button><button id="w-all">轉換整份</button></div>
+      <details id="d-src" class="cp"><summary>LaTeX 原始碼</summary>
         <textarea id="src" aria-label="LaTeX 原始碼" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
         <p class="dim" style="margin:4px 0 0">可直接修改，或貼上 LaTeX、MathML。</p></details>
       <details id="d-set"><summary>圖片、存檔與設定</summary>
-        <div class="bar"><button id="c-png">複製圖片</button><button id="d-png">存 PNG</button><button id="d-svg">存 SVG</button><button class="web" id="d-docx">存 Word 檔</button><button class="wd" id="c-tex2">複製 LaTeX</button></div>
+        <div class="bar"><button class="cp" id="c-png">複製圖片</button><button class="cp" id="d-png">存 PNG</button><button class="cp" id="d-svg">存 SVG</button><button class="web" id="d-docx">存 Word 檔</button><button class="wd cp" id="c-tex2">複製 LaTeX</button></div>
         <div class="bar">
           <label class="wd">插入成 <select id="w-mode"><option value="omml">Word 方程式</option><option value="img">圖片</option></select></label>
           <label>圖片字級 <input type="number" id="size" min="6" max="96" value="12"> pt</label>
@@ -108,48 +161,6 @@ details{border-top:1px solid var(--line);margin-top:10px}summary{min-height:44px
           <label><input type="checkbox" id="slash" checked> 平行用斜線 //</label>
           <label><input type="checkbox" id="half" checked> 向量用半箭頭 ⇀</label>
         </div></details>
-    </div>
-    <style>
-    #pin{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:4px;padding-bottom:10px;border-bottom:1px solid var(--line)}
-    #pal button{background:var(--key);border-color:transparent;padding:4px;line-height:1.2;overflow:hidden}
-    #pal button:hover{border-color:var(--brick)}#pal button *{pointer-events:none}
-    #pin button{min-height:48px;font-size:15px}
-    @media(max-width:1100px){#pin{grid-template-columns:repeat(7,minmax(0,1fr))}}#pal .ML__latex{max-width:none}
-    .seek{display:flex;gap:8px;margin:10px 0}
-    .seg{display:flex;flex:none;border:1px solid var(--line);border-radius:6px;overflow:hidden}
-    #pal .seg button{border:0;border-radius:0;background:none;padding:0 12px}
-    #pal .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:700}
-    #q{flex:1;width:100%;font-size:16px}
-    @media(max-width:560px){.seek{flex-wrap:wrap}.seg{flex:1 1 100%}.seg button{flex:1}}
-    #topics{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:4px;margin-bottom:12px}
-    #pal #topics button{min-height:40px;padding:0 2px;background:none;border-color:var(--line);font-size:15px;white-space:nowrap}
-    #pal #topics button[aria-selected=true]{background:var(--brick);border-color:var(--brick);color:var(--on);font-weight:700}
-    #tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:6px}
-    #tiles button{min-height:76px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;gap:4px}
-    #tiles button>i{font-style:normal;flex:1;display:grid;place-items:center;max-width:100%}
-    #tiles button>span{font-size:13px;color:var(--dim)}
-    #tiles .w{grid-column:span 2}
-    #syms{display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:4px;margin-top:8px}
-    #syms button{min-height:46px}
-    #forms{list-style:none;margin:14px 0 0;padding:0}
-    #forms li{display:flex;gap:4px;border-top:1px solid var(--line)}
-    #pal #forms button{background:none;border-radius:0}
-    #forms .f{flex:1;display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;text-align:start;padding:8px 2px;min-height:52px}
-    #forms .f b{flex:0 0 7em;font-size:15px;font-weight:500;color:var(--dim)}
-    #forms .f>span{max-width:100%;overflow:hidden;padding:2px 0}
-    #tiles svg,#forms svg,#pv svg{max-width:100%;height:auto}
-    #pal #forms .x{flex:none;color:var(--brick);font-weight:700;padding:0 8px}
-    #forms .f:hover b{color:var(--brick)}
-    #forms h3,#mine h3{font-size:16px;margin:0 0 4px}
-    #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:8px;max-width:90vw;opacity:0;pointer-events:none;transition:opacity .15s;z-index:9}
-    #toast.on{opacity:1}
-    </style>
-    <div class="panel" id="pal">
-      <div id="pin" aria-label="隨手按鈕"></div>
-      <div class="seek"><div class="seg" id="levels" role="group" aria-label="學程"></div><input type="text" id="q" placeholder="找公式：餘弦、根號、距離" aria-label="搜尋公式與符號" autocomplete="off"></div>
-      <div id="topics" role="tablist" aria-label="單元"></div>
-      <div id="tiles"></div><div id="syms"></div><ul id="forms"></ul>
-    </div>
   </div>
 </section>
 

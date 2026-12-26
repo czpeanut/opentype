@@ -6,7 +6,10 @@ from html import escape as E
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 BASE = 'https://czpeanut.github.io/opentype/'
 GUID = '7c0d1b5e-52b6-4c1e-9f0a-3d8e6a41b27f'
-VERSION = '1.1.0.0'
+VERSION = '1.2.0.0'
+GLYPH = dict(zip('等於 不等於 小於 大於 小於等於 大於等於 約等於 恆等 全等 相似 平行 垂直 正比 加 減 乘 除 正負 負正 點乘 比 右箭頭 推得 等價 左箭頭 雙向 上 下 遞增 遞減 所以 因為 屬於 不屬於 聯集 交集 包含於 包含 空集合 度 角 三角形 正方形 圓 無限大 百分號 階乘'.split(),
+                 '= ≠ < > ≤ ≥ ≈ ≡ ≅ ∼ // ⊥ ∝ ＋ − × ÷ ± ∓ · ： → ⇒ ⇔ ← ↔ ↑ ↓ ↗ ↘ ∴ ∵ ∈ ∉ ∪ ∩ ⊂ ⊃ ∅ ° ∠ △ □ ⊙ ∞ % !'.split()))
+GREEK = dict(zip('alpha beta gamma theta phi pi sigma mu lambda omega delta epsilon rho Delta Omega Sigma'.split(), 'αβγθφπσμλωδερΔΩΣ'))
 
 page = open('index.html', encoding='utf8').read()
 open('word.html', 'w', encoding='utf8').write(page.replace('<title>', '<script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>\n<title>', 1))
@@ -23,16 +26,16 @@ def fn(f): return f'<Action xsi:type="ExecuteFunction"><FunctionName>{f}</Functi
 PANE = '<Action xsi:type="ShowTaskpane"><TaskpaneId>OpenTypePane</TaskpaneId><SourceLocation resid="Pane.Url"/></Action>'
 def button(i, label, tip, action): return f'<Control xsi:type="Button" id="{i}Btn">{res(i, label, tip)}{icon(i)}{action}</Control>'
 def menu(m):
-    items = ''.join(f'<Item id="{m["id"]}{k}">{res(m["id"] + str(k), n, "在游標處插入：" + n)}{fn("ins" + m["id"] + str(k))}</Item>' for k, (n, _) in enumerate(m['items']))
+    items = ''.join(f'<Item id="{m["id"]}{k}">{res(m["id"] + str(k), (GLYPH.get(n) or GREEK.get(n) or '') + ('　' if n in GLYPH or n in GREEK else '') + n, "在游標處插入：" + n)}{fn("ins" + m["id"] + str(k))}</Item>' for k, (n, _) in enumerate(m['items']))
     return f'<Control xsi:type="Menu" id="{m["id"]}Menu">{res(m["id"], m["label"], m["tip"])}{icon(m["id"])}<Items>{items}</Items></Control>'
 def group(i, label, body, ic):
     short[i + '.G'] = label
     return f'\n              <Group id="{i}Group"><Label resid="{i}.G"/>{icon(ic)}{body}</Group>'
 
-groups = group('Ed', '編輯', button('Edit', '算式編輯器', '打開編輯器，用按鈕組算式（Ctrl+Alt+Q）', PANE) + button('Modify', '修改算式', '把選取的方程式、MathType 物件或圖片算式讀進編輯器（Ctrl+Alt+U）', fn('editSelected')), 'Edit')
-groups += group('Cv', '轉換', button('Toggle', '切換 TeX', '把選取範圍或目前段落的 $LaTeX$ 變成方程式；選取方程式時還原成 LaTeX（Ctrl+Alt+J）', fn('toggleTex')) + button('All', '轉換整份', '轉換整份文件的 $LaTeX$ 與 MathType 物件，開成新文件', fn('convertAll')), 'Toggle')
+groups = group('In', '插入算式', button('Inline', '行內', '在游標處插入算式，和文字同一行', fn('eqInline')) + button('Display', '獨立', '插入獨立一行、置中的算式', fn('eqDisplay')) + button('Number', '右編號', '插入獨立一行、右側有編號的算式', fn('eqNumber')) + button('Edit', '工具列', '在側邊打開完整的符號盤、範本盤與公式（Ctrl+Alt+Q）', PANE), 'Inline')
 for n, g in enumerate(ribbon): groups += group(f'Rb{n}', g['group'], ''.join(menu(m) for m in g['menus']), g['menus'][0]['id'])
-short['Tab.L'] = 'OpenType'; short['Start.L'] = 'OpenType 已裝好'; long_['Start.T'] = '到上方「OpenType」索引標籤按「算式編輯器」開始。'
+groups += group('Cv', '轉換', button('Toggle', '切換 TeX', '把選取範圍或目前段落的 $LaTeX$ 變成方程式；選取方程式時還原成 LaTeX（Ctrl+Alt+J）', fn('toggleTex')) + button('All', '轉換算式', '轉換整份文件的 $LaTeX$ 與 MathType 物件，開成新文件', fn('convertAll')) + button('Modify', '修改算式', '把選取的方程式或舊 MathType 物件讀進工具列修改（Ctrl+Alt+U）', fn('editSelected')), 'Toggle')
+short['Tab.L'] = 'OpenType'; short['Start.L'] = 'OpenType 已裝好'; long_['Start.T'] = '到上方「OpenType」索引標籤按「行內」開始。'
 assert all(len(v) <= 125 for v in short.values()) and all(len(v) <= 250 for v in long_.values()) and all(len(k) <= 32 for k in [*short, *long_, *imgs])
 
 open('manifest.xml', 'w', encoding='utf8').write(f'''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -85,7 +88,8 @@ if '--icons' in sys.argv:
     os.makedirs('icons', exist_ok=True)
     P = lambda d, c='#282421': f'<path d="{d}" stroke="{c}"/>'
     RED = '#c8371e'
-    LINE = {'Edit': P('M2 14l3-2 4 8 5-17h8') + P('M13 10l7 9M20 10l-7 9', RED), 'Toggle': P('M2 7h18M16 3l4 4-4 4') + P('M22 17H4M8 13l-4 4 4 4', RED),
+    LINE = {'Inline': P('M2 6h20M2 18h20') + P('M9 9.500l6 5M15 9.500l-6 5', RED), 'Display': P('M2 4h20M2 20h20') + P('M8 9h8v6H8z', RED), 'Number': P('M2 8h12v8H2z') + P('M18.500 7q-2 5 0 10M21 7q2 5 0 10', RED),
+            'Edit': P('M2 14l3-2 4 8 5-17h8') + P('M13 10l7 9M20 10l-7 9', RED), 'Toggle': P('M2 7h18M16 3l4 4-4 4') + P('M22 17H4M8 13l-4 4 4 4', RED),
             'Modify': P('M3 21l2-6L16 4l4 4L9 19z') + P('M13 21h8', RED), 'All': P('M5 2h14v20H5z') + P('M9 8h6M9 12h6M9 16h6', RED)}
     with sync_playwright() as p:
         b = p.chromium.launch(); g = b.new_page(viewport={'width': 100, 'height': 100})
