@@ -10,7 +10,7 @@ MathLive.MathfieldElement.soundsDirectory = null;
 let mjReady = false;
 const show = t => {
   try {
-    if (/\\hline/.test(t)) return mjReady ? Eq.svg(t, { size: 12, color: 'currentColor', display: false }).xml : ''; // MathLive 不會畫表格橫線，改用 MathJax
+    if (/\\hline|longdiv/.test(t)) return mjReady ? Eq.svg(t, { size: 12, color: 'currentColor', display: false }).xml : ''; // MathLive 不會畫表格橫線，改用 MathJax
     return MathLive.convertLatexToMarkup(t.replace(/\\parallel(?![a-z])/g, '\\mathrel{/\\!/}').replace(/\\ray(?![a-z])/g, '\\overrightarrow'));
   } catch { return Eq.esc(t); }
 };

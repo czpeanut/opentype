@@ -115,7 +115,7 @@ const SYMBOLS = [
 ];
 const TEMPLATES = [
   ['括號', R`\left(\square\right)`, S(R`\left(#@\right)~小括號|\left[#@\right]~中括號|\left\{#@\right\}~大括號|\left|#@\right|~絕對值|\left\langle#@\right\rangle~角括號|\left[#?,#?\right]~閉區間|\left(#?,#?\right]~左開右閉|\left[#?,#?\right)~左閉右開|\begin{cases}#?\\#?\end{cases}~聯立二式|\begin{cases}#?\\#?\\#?\end{cases}~聯立三式|\left.#@\right|~右直線|\lfloor#@\rfloor~下取整|\lceil#@\rceil~上取整`.replaceAll('|#@\\right|', '\u0001').replaceAll('.#@\\right|', '\u0002')).map(x => x.map(y => y.replace('\u0001', '|#@\\right|').replace('\u0002', '.#@\\right|')))],
-  ['分數根號', R`\dfrac{\square}{\square}`, S(R`\dfrac{#@}{#?}~分數|\frac{#@}{#?}~小分數|#?\dfrac{#?}{#?}~帶分數|\sqrt{#@}~根號|\sqrt[#?]{#@}~n 次方根|#?\sqrt{#?}~係數根號|#?/#?~斜線分數|\enclose{longdiv}{#@}~長除法|\begin{array}{r}#?\\#?\\ \hline #?\end{array}~直式`)],
+  ['分數根號', R`\dfrac{\square}{\square}`, S(R`\dfrac{#@}{#?}~分數|\frac{#@}{#?}~小分數~{}^{\frac{\square}{\square}}|#?\dfrac{#?}{#?}~帶分數|\sqrt{#@}~根號|\sqrt[#?]{#@}~n 次方根|#?\sqrt{#?}~係數根號|#?/#?~斜線分數|\enclose{longdiv}{#@}~長除法|\begin{array}{r}#?\\#?\\ \hline #?\end{array}~直式`)],
   ['上下標', R`x^{\square}`, S(R`#@^{#?}~上標|#@_{#?}~下標|#@_{#?}^{#?}~上下標|#@^{2}~平方|#@^{3}~立方|#@^{-1}~反、倒數|#@^{\frac{#?}{#?}}~分數指數|{}^{#?}_{#?}#?~左上下標|\log_{#?}{#?}~對數|\overset{#?}{#@}~正上方|\underset{#?}{#@}~正下方`)],
   ['總和極限', R`\sum`, S(R`\sum_{k=1}^{n}{#?}~總和 k=1 到 n|\sum_{#?}^{#?}{#?}~總和|\sum{#?}~總和（無上下限）|\lim_{x\to#?}{#?}~極限|\lim_{n\to\infty}{#?}~數列極限|\prod_{#?}^{#?}{#?}~連乘|\bigcup_{#?}^{#?}{#?}~大聯集|\bigcap_{#?}^{#?}{#?}~大交集`)],
   ['積分', R`\int`, S(R`\int{#?}\,dx~不定積分|\int_{#?}^{#?}{#?}\,dx~定積分|\left[#?\right]_{#?}^{#?}~代入上下限|\dfrac{d#?}{d#?}~導數|\iint{#?}~二重積分|\oint{#?}~環積分|\dfrac{\partial#?}{\partial#?}~偏導數`)],
