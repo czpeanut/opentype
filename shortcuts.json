@@ -1,0 +1,42 @@
+{
+  "actions": [
+    {
+      "id": "toggleTex",
+      "type": "ExecuteFunction",
+      "name": "切換 TeX"
+    },
+    {
+      "id": "showEditor",
+      "type": "ExecuteFunction",
+      "name": "打開算式編輯器"
+    },
+    {
+      "id": "editSelected",
+      "type": "ExecuteFunction",
+      "name": "修改選取的算式"
+    }
+  ],
+  "shortcuts": [
+    {
+      "action": "toggleTex",
+      "key": {
+        "default": "Ctrl+Alt+J",
+        "mac": "Command+Shift+J"
+      }
+    },
+    {
+      "action": "showEditor",
+      "key": {
+        "default": "Ctrl+Alt+Q",
+        "mac": "Command+Shift+Q"
+      }
+    },
+    {
+      "action": "editSelected",
+      "key": {
+        "default": "Ctrl+Alt+U",
+        "mac": "Command+Shift+U"
+      }
+    }
+  ]
+}

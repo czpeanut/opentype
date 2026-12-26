@@ -1,0 +1,27 @@
+# OpenType — Word 算式編輯器
+
+## 安裝
+
+1. 網站由 GitHub Pages 提供（Settings → Pages → main 分支）：https://czpeanut.github.io/opentype/
+2. Windows：關掉 Word，雙擊 `install-windows.bat`，重開 Word，上方出現「OpenType」索引標籤。Mac 執行 `install-mac.command`。
+3. 換用其他網址時，把 `manifest.xml` 裡的 `https://czpeanut.github.io/opentype/` 全部取代，再重新執行安裝檔。
+
+其他老師只需要 `manifest.xml` 和安裝檔。更新網站檔案後，Word 重開就是新版，不必重裝。
+
+## 快速鍵（Word 2408 版以後）
+
+| 按鍵 | 動作 |
+|---|---|
+| Ctrl+Alt+J | $LaTeX$ 與方程式互換 |
+| Ctrl+Alt+Q | 打開編輯器 |
+| Ctrl+Alt+U | 修改選取的算式 |
+
+## 檔案
+
+- `word.html`：Word 側邊欄；`index.html`：一般網頁版（兩者只差一行 office.js）
+- `convert.js`：LaTeX、MathML、Word 方程式、圖片互轉與 docx 處理
+- `mtef.js`：MathType 舊方程式解析
+- `app.js`：介面與 Word 操作
+- `palette.js`：所有按鈕、公式與 Word 功能區選單的內容，增減按鈕只改這裡
+- `tools/build.py`：改完後重新產生 `word.html`、`manifest.xml` 與圖示
+- `vendor/`：MathLive（MIT）、MathJax（Apache-2.0）、JSZip（MIT）

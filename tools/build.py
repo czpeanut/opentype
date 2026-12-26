@@ -1,0 +1,102 @@
+"""由 index.html 與 palette.js 產生 word.html、manifest.xml、shortcuts.json、icons/ 與安裝檔。
+改完按鈕或網址後執行：python3 tools/build.py
+需要 node；重畫圖示另需 playwright（加 --icons）。"""
+import json, os, subprocess, sys
+from html import escape as E
+os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+BASE = 'https://czpeanut.github.io/opentype/'
+GUID = '7c0d1b5e-52b6-4c1e-9f0a-3d8e6a41b27f'
+VERSION = '1.1.0.0'
+
+page = open('index.html', encoding='utf8').read()
+open('word.html', 'w', encoding='utf8').write(page.replace('<title>', '<script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>\n<title>', 1))
+
+ribbon = json.loads(subprocess.check_output(['node', '-e', "require('./palette.js');console.log(JSON.stringify(globalThis.Palette.RIBBON))"]))
+short, long_, imgs = {}, {}, {}
+def res(i, label, tip):
+    short[i + '.L'] = label; long_[i + '.T'] = tip
+    return f'<Label resid="{i}.L"/><Supertip><Title resid="{i}.L"/><Description resid="{i}.T"/></Supertip>'
+def icon(name):
+    for s in (16, 32, 80): imgs[f'{name}.{s}'] = f'icons/{name.lower()}-{s}.png'
+    return '<Icon>' + ''.join(f'<bt:Image size="{s}" resid="{name}.{s}"/>' for s in (16, 32, 80)) + '</Icon>'
+def fn(f): return f'<Action xsi:type="ExecuteFunction"><FunctionName>{f}</FunctionName></Action>'
+PANE = '<Action xsi:type="ShowTaskpane"><TaskpaneId>OpenTypePane</TaskpaneId><SourceLocation resid="Pane.Url"/></Action>'
+def button(i, label, tip, action): return f'<Control xsi:type="Button" id="{i}Btn">{res(i, label, tip)}{icon(i)}{action}</Control>'
+def menu(m):
+    items = ''.join(f'<Item id="{m["id"]}{k}">{res(m["id"] + str(k), n, "在游標處插入：" + n)}{fn("ins" + m["id"] + str(k))}</Item>' for k, (n, _) in enumerate(m['items']))
+    return f'<Control xsi:type="Menu" id="{m["id"]}Menu">{res(m["id"], m["label"], m["tip"])}{icon(m["id"])}<Items>{items}</Items></Control>'
+def group(i, label, body, ic):
+    short[i + '.G'] = label
+    return f'\n              <Group id="{i}Group"><Label resid="{i}.G"/>{icon(ic)}{body}</Group>'
+
+groups = group('Ed', '編輯', button('Edit', '算式編輯器', '打開編輯器，用按鈕組算式（Ctrl+Alt+Q）', PANE) + button('Modify', '修改算式', '把選取的方程式、MathType 物件或圖片算式讀進編輯器（Ctrl+Alt+U）', fn('editSelected')), 'Edit')
+groups += group('Cv', '轉換', button('Toggle', '切換 TeX', '把選取範圍或目前段落的 $LaTeX$ 變成方程式；選取方程式時還原成 LaTeX（Ctrl+Alt+J）', fn('toggleTex')) + button('All', '轉換整份', '轉換整份文件的 $LaTeX$ 與 MathType 物件，開成新文件', fn('convertAll')), 'Toggle')
+for n, g in enumerate(ribbon): groups += group(f'Rb{n}', g['group'], ''.join(menu(m) for m in g['menus']), g['menus'][0]['id'])
+short['Tab.L'] = 'OpenType'; short['Start.L'] = 'OpenType 已裝好'; long_['Start.T'] = '到上方「OpenType」索引標籤按「算式編輯器」開始。'
+assert all(len(v) <= 125 for v in short.values()) and all(len(v) <= 250 for v in long_.values()) and all(len(k) <= 32 for k in [*short, *long_, *imgs])
+
+open('manifest.xml', 'w', encoding='utf8').write(f'''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0" xmlns:ov="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="TaskPaneApp">
+  <Id>{GUID}</Id>
+  <Version>{VERSION}</Version>
+  <ProviderName>czpeanut</ProviderName>
+  <DefaultLocale>zh-TW</DefaultLocale>
+  <DisplayName DefaultValue="OpenType"/>
+  <Description DefaultValue="給台灣國高中老師的 Word 算式編輯器。"/>
+  <IconUrl DefaultValue="{BASE}icons/edit-32.png"/>
+  <HighResolutionIconUrl DefaultValue="{BASE}icons/edit-80.png"/>
+  <SupportUrl DefaultValue="{BASE}index.html"/>
+  <Hosts><Host Name="Document"/></Hosts>
+  <DefaultSettings><SourceLocation DefaultValue="{BASE}word.html"/></DefaultSettings>
+  <Permissions>ReadWriteDocument</Permissions>
+  <VersionOverrides xmlns="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="VersionOverridesV1_0">
+    <Hosts>
+      <Host xsi:type="Document">
+        <Runtimes><Runtime resid="Pane.Url" lifetime="long"/></Runtimes>
+        <DesktopFormFactor>
+          <GetStarted><Title resid="Start.L"/><Description resid="Start.T"/><LearnMoreUrl resid="Help.Url"/></GetStarted>
+          <FunctionFile resid="Pane.Url"/>
+          <ExtensionPoint xsi:type="PrimaryCommandSurface">
+            <CustomTab id="OpenTypeTab">{groups}
+              <Label resid="Tab.L"/>
+            </CustomTab>
+          </ExtensionPoint>
+        </DesktopFormFactor>
+      </Host>
+    </Hosts>
+    <Resources>
+      <bt:Images>{''.join(f'<bt:Image id="{k}" DefaultValue="{BASE}{v}"/>' for k, v in imgs.items())}</bt:Images>
+      <bt:Urls><bt:Url id="Pane.Url" DefaultValue="{BASE}word.html"/><bt:Url id="Help.Url" DefaultValue="{BASE}index.html#help"/></bt:Urls>
+      <bt:ShortStrings>{''.join(f'<bt:String id="{k}" DefaultValue="{E(v)}"/>' for k, v in short.items())}</bt:ShortStrings>
+      <bt:LongStrings>{''.join(f'<bt:String id="{k}" DefaultValue="{E(v)}"/>' for k, v in long_.items())}</bt:LongStrings>
+    </Resources>
+  </VersionOverrides>
+  <ExtendedOverrides Url="{BASE}shortcuts.json"></ExtendedOverrides>
+</OfficeApp>
+''')
+
+keys = [('toggleTex', '切換 TeX', 'J'), ('showEditor', '打開算式編輯器', 'Q'), ('editSelected', '修改選取的算式', 'U')]
+json.dump({'actions': [{'id': i, 'type': 'ExecuteFunction', 'name': n} for i, n, _ in keys],
+           'shortcuts': [{'action': i, 'key': {'default': 'Ctrl+Alt+' + k, 'mac': 'Command+Shift+' + k}} for i, _, k in keys]},
+          open('shortcuts.json', 'w', encoding='utf8'), ensure_ascii=False, indent=2)
+
+if '--icons' in sys.argv:
+    from playwright.sync_api import sync_playwright
+    os.makedirs('icons', exist_ok=True)
+    P = lambda d, c='#282421': f'<path d="{d}" stroke="{c}"/>'
+    RED = '#c8371e'
+    LINE = {'Edit': P('M2 14l3-2 4 8 5-17h8') + P('M13 10l7 9M20 10l-7 9', RED), 'Toggle': P('M2 7h18M16 3l4 4-4 4') + P('M22 17H4M8 13l-4 4 4 4', RED),
+            'Modify': P('M3 21l2-6L16 4l4 4L9 19z') + P('M13 21h8', RED), 'All': P('M5 2h14v20H5z') + P('M9 8h6M9 12h6M9 16h6', RED)}
+    with sync_playwright() as p:
+        b = p.chromium.launch(); g = b.new_page(viewport={'width': 100, 'height': 100})
+        g.set_content('<body style="margin:0;background:transparent"></body>')
+        for f in ('mtef.js', 'convert.js', 'vendor/tex-svg-full.js'): g.add_script_tag(path=f)
+        g.evaluate('Eq.ready()')
+        def shot(name, svg):
+            for s in (16, 32, 80):
+                g.evaluate('([v,s])=>{document.body.innerHTML=`<div id=o style="width:${s}px;height:${s}px;display:grid;place-items:center">${v}</div>`;const e=o.firstElementChild,k=Math.min(s/e.viewBox.baseVal.width,s/e.viewBox.baseVal.height);e.setAttribute("width",e.viewBox.baseVal.width*k);e.setAttribute("height",e.viewBox.baseVal.height*k)}', [svg, s])
+                g.locator('#o').screenshot(path=f'icons/{name.lower()}-{s}.png', omit_background=True)
+        for n, d in LINE.items(): shot(n, f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{d}</svg>')
+        for gr in ribbon:
+            for m in gr['menus']: shot(m['id'], g.evaluate('t=>Eq.svg(t,{color:"#282421",size:12}).xml', m['icon']))
+        b.close()

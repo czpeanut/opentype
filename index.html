@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<title>OpenType 算式編輯器</title>
+<meta name="claude:search" content="OpenType 算式編輯器，給台灣國高中老師用，可取代 MathType。按鈕依國中、高中課程分類，並附常用公式。所見即所得輸入分數、根號、聯立、矩陣、向量、弧等算式，複製成 Word 方程式、LaTeX、SVG 或 PNG；也能把整份 Word 檔的 $LaTeX$ 與舊 MathType 物件批次轉成 Word 方程式。別名：equation editor, MathType alternative, Toggle TeX。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="vendor/mathlive-fonts.css">
+<link rel="stylesheet" href="vendor/mathlive-static.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#24211e);--ink:light-dark(#141210,#f1ede7);--dim:light-dark(#5d5750,#b0a89e);--line:light-dark(#c9c4bc,#443f39);--brick:light-dark(#c8371e,#ff7a5e);--on:light-dark(#fff,#1b0f0b);--key:light-dark(#f3f1ed,#302c28)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip}
+button,select,input,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:6px;background:var(--panel);cursor:pointer}
+button:hover{border-color:var(--ink)}
+button.go{background:var(--brick);border-color:var(--brick);color:var(--on);font-weight:700}
+button:disabled{opacity:.5;cursor:default}
+select,input[type=number],input[type=text]{min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel)}
+:focus-visible{outline:3px solid var(--brick);outline-offset:2px}
+h2{font-size:20px;line-height:1.3;margin:0 0 10px}
+.panel{background:var(--panel);border-radius:10px;padding:16px}
+.dim{color:var(--dim);font-size:14px}
+main{max-width:1240px;margin:0 auto;padding:0 16px 40px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:light-dark(#141210,#0c0b0a);color:#f7f4ef;margin-bottom:16px}
+header>div{max-width:1240px;margin:0 auto;padding:10px 16px 0;display:flex;flex-wrap:wrap;gap:4px 28px;align-items:end}
+h1{font-size:24px;line-height:1.2;margin:0;padding-bottom:12px}h1 small{font-size:16px;font-weight:400;color:#cfc8be}
+[role=tablist].top{display:flex;gap:4px}
+.top button{background:none;border:0;border-radius:6px 6px 0 0;color:#cfc8be}
+.top button[aria-selected=true]{background:var(--bg);color:var(--ink);font-weight:700}
+</style>
+<header><div>
+  <h1>OpenType <small>算式編輯器</small></h1>
+  <div role="tablist" class="top" aria-label="功能">
+    <button role="tab" id="t-edit" data-view="edit" aria-selected="true">編輯</button>
+    <button role="tab" id="t-convert" data-view="convert" aria-selected="false">轉換 Word 檔</button>
+    <button role="tab" id="t-help" data-view="help" aria-selected="false">說明</button>
+  </div>
+</div></header>
+<main>
+
+<style>
+.in-word h1{display:none}.in-word header{margin-bottom:8px}.in-word header>div{padding:4px 8px 0}.in-word main{padding:0 8px 24px}.in-word .panel{padding:10px}.in-word .web{display:none}
+body:not(.in-word) .wd{display:none!important}
+.work{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:16px;align-items:start}
+@media(max-width:900px){.work{grid-template-columns:minmax(0,1fr);gap:8px}}
+@media(min-width:901px){#ed{position:sticky;top:12px}}
+.in-word #ed{display:contents}.in-word #stick{position:sticky;top:0;z-index:3;background:var(--panel);padding:8px 10px 10px;border-radius:0 0 10px 10px;box-shadow:0 2px 0 var(--line)}
+.in-word #act{margin:0!important;background:var(--panel);border-radius:10px;padding:8px 10px}.in-word #act button{flex:1 1 auto;padding:0 8px;font-size:15px}.in-word #w-msg{margin:0;padding:0 4px}
+.in-word #stick .ic{width:40px}.in-word #stick .go{padding:0 8px}.in-word #pal #topics{grid-template-columns:repeat(4,minmax(0,1fr))}.in-word #pal #topics button{font-size:14px}
+.in-word details{order:9;margin:0;border:0;background:var(--panel);border-radius:10px;padding:0 10px 8px}.in-word math-field{min-height:76px;font-size:22px;padding:8px}
+math-field{display:block;width:100%;min-height:130px;font-size:30px;padding:14px;border:2px solid var(--ink);border-radius:8px;background:#fff;color:#111;margin:0 0 8px;--hue:10;--selection-background-color:#ffd8cf;--contains-highlight-background-color:transparent;--caret-color:#c8371e;--placeholder-color:#c8371e;--smart-fence-color:#777}
+math-field::part(menu-toggle){display:none}
+@media(pointer:fine){math-field::part(virtual-keyboard-toggle){display:none}}
+math-field:focus-within{outline:3px solid var(--brick);outline-offset:1px}
+@media(max-width:600px){math-field{font-size:24px;min-height:92px;padding:10px 8px}}
+.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.bar+.bar{margin-top:8px}
+.bar .grow{flex:1 1 auto}
+.bar label{display:inline-flex;gap:8px;align-items:center;font-size:15px;min-height:44px;margin-right:10px}
+.bar input[type=number]{width:76px}.bar input[type=color]{width:44px;height:44px;padding:4px;border:1px solid var(--line);border-radius:6px;background:var(--panel)}
+.bar input[type=checkbox]{width:20px;height:20px;accent-color:var(--brick)}
+.ic{width:44px;padding:0;display:inline-grid;place-items:center}.ic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#mx{background:var(--key);border-radius:8px;padding:6px 10px}
+#w-msg{margin:8px 0 0}
+details{border-top:1px solid var(--line);margin-top:10px}summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700}summary::before{content:"＋";width:1.4em;color:var(--brick)}details[open]>summary::before{content:"－"}
+#src{display:block;width:100%;min-height:84px;border:1px solid var(--line);border-radius:6px;background:var(--key);padding:10px;font:16px/1.5 ui-monospace,Consolas,Menlo,monospace;resize:vertical}
+#err{color:var(--brick);font-size:15px}
+</style>
+<section id="v-edit" role="tabpanel" aria-labelledby="t-edit">
+  <div class="work">
+    <div class="panel" id="ed">
+      <div id="stick">
+        <math-field id="mf" aria-label="算式輸入區"></math-field>
+        <div class="bar">
+          <button class="go grow wd" id="w-insert">插入到 Word</button>
+          <button class="go grow web" id="c-word">複製到 Word</button>
+          <button class="web" id="c-tex">複製 LaTeX</button>
+          <button class="ic" id="undo" title="復原" aria-label="復原"><svg viewBox="0 0 24 24"><path d="M8 5 3 10l5 5M4 10h10a6 6 0 0 1 0 12h-3"/></svg></button>
+          <button class="ic" id="redo" title="重做" aria-label="重做"><svg viewBox="0 0 24 24"><path d="m16 5 5 5-5 5M20 10H10a6 6 0 0 0 0 12h3"/></svg></button>
+          <button class="ic" id="save" title="加入我的常用" aria-label="加入我的常用"><svg viewBox="0 0 24 24"><path d="m12 3 2.7 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17.200l-5.600 3.100 1.200-6.300L3 9.600l6.300-.8z"/></svg></button>
+          <button class="ic" id="clear" title="清空" aria-label="清空"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button>
+        </div>
+        <div class="bar" id="pv" hidden><span class="dim">預覽</span><div></div></div>
+        <div class="bar" id="mx" hidden><span class="dim">矩陣／聯立</span><button data-cmd="addRowAfter">加一列</button><button data-cmd="addColumnAfter">加一行</button><button data-cmd="removeRow">刪列</button><button data-cmd="removeColumn">刪行</button></div>
+        <div id="err" role="status"></div>
+      </div>
+      <div class="bar wd" id="act" style="margin-top:8px"><button id="w-read">修改選取</button><button id="w-sel">$…$ ↔ 方程式</button><button id="w-all">轉換整份</button></div>
+      <p class="dim wd" id="w-msg" role="status">在 Word 點好位置，按下方按鈕組出算式，再按「插入到 Word」。</p>
+      <details id="d-src"><summary>LaTeX 原始碼</summary>
+        <textarea id="src" aria-label="LaTeX 原始碼" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+        <p class="dim" style="margin:4px 0 0">可直接修改，或貼上 LaTeX、MathML。</p></details>
+      <details id="d-set"><summary>圖片、存檔與設定</summary>
+        <div class="bar"><button id="c-png">複製圖片</button><button id="d-png">存 PNG</button><button id="d-svg">存 SVG</button><button class="web" id="d-docx">存 Word 檔</button><button class="wd" id="c-tex2">複製 LaTeX</button></div>
+        <div class="bar">
+          <label class="wd">插入成 <select id="w-mode"><option value="omml">Word 方程式</option><option value="img">圖片</option></select></label>
+          <label>圖片字級 <input type="number" id="size" min="6" max="96" value="12"> pt</label>
+          <label>圖片顏色 <input type="color" id="color" value="#000000"></label>
+          <label>LaTeX 外框 <select id="wrap"><option value="$">$ … $</option><option value="$$">$$ … $$</option><option value="">不加</option><option value="\(">\( … \)</option></select></label>
+          <label><input type="checkbox" id="big" checked> 分數用大字（\dfrac）</label>
+          <label><input type="checkbox" id="slash" checked> 平行用斜線 //</label>
+          <label><input type="checkbox" id="half" checked> 向量用半箭頭 ⇀</label>
+        </div></details>
+    </div>
+    <style>
+    #pin{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:4px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+    #pal button{background:var(--key);border-color:transparent;padding:4px;line-height:1.2;overflow:hidden}
+    #pal button:hover{border-color:var(--brick)}#pal button *{pointer-events:none}
+    #pin button{min-height:48px;font-size:15px}
+    @media(max-width:1100px){#pin{grid-template-columns:repeat(7,minmax(0,1fr))}}#pal .ML__latex{max-width:none}
+    .seek{display:flex;gap:8px;margin:10px 0}
+    .seg{display:flex;flex:none;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+    #pal .seg button{border:0;border-radius:0;background:none;padding:0 12px}
+    #pal .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:700}
+    #q{flex:1;width:100%;font-size:16px}
+    @media(max-width:560px){.seek{flex-wrap:wrap}.seg{flex:1 1 100%}.seg button{flex:1}}
+    #topics{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:4px;margin-bottom:12px}
+    #pal #topics button{min-height:40px;padding:0 2px;background:none;border-color:var(--line);font-size:15px;white-space:nowrap}
+    #pal #topics button[aria-selected=true]{background:var(--brick);border-color:var(--brick);color:var(--on);font-weight:700}
+    #tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:6px}
+    #tiles button{min-height:76px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;gap:4px}
+    #tiles button>i{font-style:normal;flex:1;display:grid;place-items:center;max-width:100%}
+    #tiles button>span{font-size:13px;color:var(--dim)}
+    #tiles .w{grid-column:span 2}
+    #syms{display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:4px;margin-top:8px}
+    #syms button{min-height:46px}
+    #forms{list-style:none;margin:14px 0 0;padding:0}
+    #forms li{display:flex;gap:4px;border-top:1px solid var(--line)}
+    #pal #forms button{background:none;border-radius:0}
+    #forms .f{flex:1;display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;text-align:start;padding:8px 2px;min-height:52px}
+    #forms .f b{flex:0 0 7em;font-size:15px;font-weight:500;color:var(--dim)}
+    #forms .f>span{max-width:100%;overflow:hidden;padding:2px 0}
+    #tiles svg,#forms svg,#pv svg{max-width:100%;height:auto}
+    #pal #forms .x{flex:none;color:var(--brick);font-weight:700;padding:0 8px}
+    #forms .f:hover b{color:var(--brick)}
+    #forms h3,#mine h3{font-size:16px;margin:0 0 4px}
+    #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:8px;max-width:90vw;opacity:0;pointer-events:none;transition:opacity .15s;z-index:9}
+    #toast.on{opacity:1}
+    </style>
+    <div class="panel" id="pal">
+      <div id="pin" aria-label="隨手按鈕"></div>
+      <div class="seek"><div class="seg" id="levels" role="group" aria-label="學程"></div><input type="text" id="q" placeholder="找公式：餘弦、根號、距離" aria-label="搜尋公式與符號" autocomplete="off"></div>
+      <div id="topics" role="tablist" aria-label="單元"></div>
+      <div id="tiles"></div><div id="syms"></div><ul id="forms"></ul>
+    </div>
+  </div>
+</section>
+
+<style>
+.conv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media(max-width:800px){.conv{grid-template-columns:minmax(0,1fr)}}
+fieldset{border:0;padding:0;margin:0 0 18px}legend{font-weight:700;padding:0;margin-bottom:4px}
+fieldset label{display:flex;gap:10px;align-items:center;min-height:44px}
+fieldset input{width:20px;height:20px;flex:none;accent-color:var(--brick)}
+#drop{display:grid;place-items:center;text-align:center;min-height:200px;border:2px dashed var(--dim);border-radius:10px;padding:20px;cursor:pointer;background:var(--key)}
+#drop.over{border-color:var(--brick)}#drop strong{font-size:20px;display:block}
+#files:focus-visible+#drop{outline:3px solid var(--brick)}
+.vh{position:absolute;width:1px;height:1px;opacity:0}
+.res{border-top:1px solid var(--line);padding:14px 0}.res h3{margin:0 0 6px;font-size:17px;overflow-wrap:anywhere}
+.res table{width:100%;border-collapse:collapse;font-size:15px}.res td{padding:6px 8px 6px 0;border-top:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+.res td:first-child{width:6.5em}.bad{color:var(--brick);font-weight:700}
+</style>
+<section id="v-convert" role="tabpanel" aria-labelledby="t-convert" hidden>
+  <div class="conv">
+    <div class="panel">
+      <input type="file" id="files" class="vh" accept=".docx" multiple>
+      <label id="drop" for="files"><span><strong>選擇或拖入 .docx</strong><span class="dim">可一次多份。檔案只在你的裝置上處理，原檔不會被改動。</span></span></label>
+      <div id="results" aria-live="polite" style="margin-top:14px"></div>
+    </div>
+    <div class="panel">
+      <fieldset><legend>要轉換什麼</legend>
+        <label><input type="checkbox" id="f-tex" checked> $LaTeX$ 文字</label>
+        <label><input type="checkbox" id="f-mt" checked> MathType 與舊版方程式編輯器物件</label>
+        <label><input type="checkbox" id="f-omml"> Word 方程式</label>
+        <label><input type="checkbox" id="f-img"> 本工具做的圖片算式</label>
+      </fieldset>
+      <fieldset><legend>轉成</legend>
+        <label><input type="radio" name="to" id="to-omml" value="omml" checked> Word 方程式，可直接在 Word 修改</label>
+        <label><input type="radio" name="to" id="to-img" value="img"> 圖片算式，任何電腦排版都相同</label>
+        <label><input type="radio" name="to" id="to-tex" value="tex"> $LaTeX$ 文字，還原成原始碼</label>
+      </fieldset>
+      <fieldset><legend>排版</legend>
+        <label><input type="checkbox" id="o-big"> 行內 \frac 一律放大成 \dfrac</label>
+        <label><input type="checkbox" id="o-num"> 獨立算式 $$…$$ 自動編號</label>
+        <label>方程式字型 <select id="o-font"><option>Cambria Math</option><option>XITS Math</option><option>STIX Two Math</option><option>Latin Modern Math</option></select></label>
+        <p class="dim" style="margin:0">XITS、STIX 外觀接近 Times New Roman，電腦需先安裝該字型。</p>
+      </fieldset>
+    </div>
+  </div>
+</section>
+
+<style>
+#v-help .panel{margin-bottom:16px;max-width:860px}#v-help table{border-collapse:collapse;width:100%}#v-help td{padding:6px 12px 6px 0;border-top:1px solid var(--line)}
+kbd{font:14px ui-monospace,Consolas,monospace;background:var(--key);border:1px solid var(--line);border-radius:4px;padding:2px 6px;white-space:nowrap}
+#v-help li{margin-bottom:6px}
+</style>
+<section id="v-help" role="tabpanel" aria-labelledby="t-help" hidden>
+  <div class="panel"><h2>快速鍵與直接輸入</h2><table id="keys"></table></div>
+  <div class="panel"><h2>貼進 Word</h2>
+    <ol><li>按「複製到 Word」。</li><li>在 Word 按 <kbd>Ctrl+V</kbd>。若貼出來是一串 &lt;math&gt; 文字，按右下角貼上選項，改選「只保留文字」。</li><li>整份講義先用 $…$ 打好，再到「轉換 Word 檔」一次轉完，效果等同 MathType 的 Toggle TeX。</li></ol></div>
+  <div class="panel"><h2>裝進 Word</h2>
+    <ol><li>Windows：關掉 Word，雙擊 install-windows.bat，再打開 Word，上方會多出「OpenType」索引標籤。</li><li>Mac：執行 install-mac.command 後重開 Word，上方會多出「OpenType」索引標籤。</li><li>Word 網頁版：常用 → 增益集 → 更多增益集 → 上傳我的增益集，選 manifest.xml。</li></ol>
+    <p class="dim">快速鍵需要 Word 2408 版以後（Microsoft 365）。</p></div>
+  <div class="panel"><h2>和 MathType 不同的地方</h2>
+    <ul><li>虛線格線、底色和多個字的圓圈，Word 方程式沒有對應寫法，會自動改用向量圖，仍可讀回修改。</li><li>舊的 .doc 要先在 Word 另存成 .docx。</li><li>PowerPoint 請用「複製圖片」或「存 SVG」。</li><li>沒有手寫辨識。</li></ul></div>
+</section>
+</main>
+<div id="toast" role="status"></div>
+<script src="vendor/mathlive.min.js"></script>
+<script src="mtef.js"></script>
+<script src="convert.js"></script>
+<script src="vendor/tex-svg-full.js"></script>
+<script src="vendor/jszip.min.js"></script>
+<script src="palette.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
