@@ -96,13 +96,15 @@ const REL = /^[=≠<>≤≥≦≧⩽⩾≈≡∼≅≃∝∈∉⊂⊃⊆⊇→�
 const VAR = { normal: ['p'], bold: ['b'], italic: ['i'], 'bold-italic': ['bi'], 'double-struck': ['p', 'double-struck'], script: ['p', 'script'], '-tex-calligraphic': ['p', 'script'], 'bold-script': ['b', 'script'],
   fraktur: ['p', 'fraktur'], 'bold-fraktur': ['b', 'fraktur'], 'sans-serif': ['p', 'sans-serif'], monospace: ['p', 'monospace'], '-tex-mathit': ['i'] };
 
+const KATEX = 'Latin Modern Math'; // 與 KaTeX 同源的字形
 function mml2omml(math, o) {
   // o: {display, font, size(半點), color, eaFont, warn[]}
-  const font = o.font || 'Cambria Math';
-  // Word 行內分數固定縮成上下標大小（73%、60%），\dfrac 沒有開關可用，只能把分子分母的字級反向放大
-  const SC = [1, .73, .6], lv = x => SC[Math.min(x || 0, 2)];
+  const font = o.font || KATEX;
+  // Word 行內分數固定縮成上下標大小（比例寫在字型裡：Cambria 73%、60%，Latin Modern 70%、50%），\dfrac 沒有開關可用，只能把分子分母的字級反向放大
+  const txtFont = font === KATEX ? KATEX : 'Times New Roman';
+  const SC = font === 'Cambria Math' ? [1, .73, .6] : [1, .7, .5], lv = x => SC[Math.min(x || 0, 2)];
   const size = c => { const k = lv(c.wl) / lv(c.al); return Math.abs(k - 1) < .01 ? o.size : Math.round((o.size || 24) * k); };
-  const wr = (c, nor) => '<w:rPr>' + (nor ? `<w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"${o.eaFont ? ` w:eastAsia="${esc(o.eaFont)}"` : ''}/>` : `<w:rFonts w:ascii="${esc(font)}" w:hAnsi="${esc(font)}"/>`)
+  const wr = (c, nor) => '<w:rPr>' + (nor ? `<w:rFonts w:ascii="${esc(txtFont)}" w:hAnsi="${esc(txtFont)}" w:cs="${esc(txtFont)}"${o.eaFont ? ` w:eastAsia="${esc(o.eaFont)}"` : ''}/>` : `<w:rFonts w:ascii="${esc(font)}" w:hAnsi="${esc(font)}"/>`)
     + (c.color || o.color ? `<w:color w:val="${esc(c.color || o.color)}"/>` : '') + (size(c) ? `<w:sz w:val="${size(c)}"/><w:szCs w:val="${size(c)}"/>` : '') + '</w:rPr>';
   const ctrl = c => '<m:ctrlPr>' + wr(c) + '</m:ctrlPr>';
   const run = (t, c, v) => {
@@ -112,8 +114,8 @@ function mml2omml(math, o) {
     return `<m:r>${pr ? '<m:rPr>' + pr + '</m:rPr>' : ''}${wr(c)}<m:t xml:space="preserve">${esc(t)}</m:t></m:r>`;
   };
   const txt = (t, c) => t ? `<m:r><m:rPr><m:nor/></m:rPr>${wr(c, 1)}<m:t xml:space="preserve">${esc(t)}</m:t></m:r>` : '';
-  const HOLE = '<m:box><m:e/></m:box>'; // 功能區範本的空格：Word 會顯示虛線框
-  const E = (tag, inner, pre) => `<m:${tag}>${pre || ''}${inner === HOLE ? '' : inner || '<m:r><m:t>\u200B</m:t></m:r>'}</m:${tag}>`;
+  const HOLE = '<m:box><m:boxPr>' + ctrl({}) + '</m:boxPr><m:e>' + ctrl({}) + '</m:e></m:box>'; // 功能區範本的空格：Word 會顯示虛線框
+  const E = (tag, inner, pre, cc) => `<m:${tag}>${pre || ''}${inner === HOLE ? ctrl(cc || {}) : inner || '<m:r><m:t>\u200B</m:t></m:r>'}</m:${tag}>`;
   const cls = n => n.getAttribute('data-mjx-texclass');
   const only = n => { while (n && /^(mrow|mstyle|mpadded)$/.test(n.localName) && kids(n).length === 1) n = kids(n)[0]; return n; };
   const text = n => n.textContent.trim();
@@ -292,7 +294,7 @@ function mml2omml(math, o) {
         const lt = n.getAttribute('linethickness'), type = n.getAttribute('bevelled') === 'true' ? 'skw' : lt && parseFloat(lt) === 0 ? 'noBar' : 'bar';
         const big = c.display && !c.aDisp && type === 'bar' ? '<m:argPr><m:argSz m:val="1"/></m:argPr>' : ''; // 行內 \dfrac 維持大字
         const c2 = { ...c, display: false, aDisp: false, al: (c.al || 0) + (c.aDisp ? 0 : 1), wl: (c.wl || 0) + (c.display ? 0 : 1) };
-        return `<m:f><m:fPr><m:type m:val="${type}"/>${ctrl(c)}</m:fPr>${E('num', arg(k[0], c2), big)}${E('den', arg(k[1], c2), big)}</m:f>`;
+        return `<m:f><m:fPr><m:type m:val="${type}"/>${ctrl(c)}</m:fPr>${E('num', arg(k[0], c2), big, c2)}${E('den', arg(k[1], c2), big, c2)}</m:f>`;
       }
       case 'msqrt': return `<m:rad><m:radPr><m:degHide m:val="1"/>${ctrl(c)}</m:radPr><m:deg/>${E('e', row(k, c))}</m:rad>`;
       case 'mroot': return `<m:rad><m:radPr>${ctrl(c)}</m:radPr>${E('deg', arg(k[1], script(c)))}${E('e', arg(k[0], c))}</m:rad>`;

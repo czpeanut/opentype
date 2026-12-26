@@ -2,11 +2,12 @@
 
 ## 安裝
 
-1. 網站由 GitHub Pages 提供：https://czpeanut.github.io/opentype/
-2. Windows：關掉 Word，雙擊 `install-windows.bat`，重開 Word，上方出現「OpenType」索引標籤。Mac 執行 `install-mac.command`。
-3. 換用其他網址時，把 `manifest.xml` 裡的 `https://czpeanut.github.io/opentype/` 全部取代，再重新執行安裝檔。
+1. 下載整個資料夾並解壓縮，關掉 Word。
+2. Windows 雙擊 `install-windows.bat`：安裝 KaTeX 字型、登記插件，並打開 `Start-OpenType.docx` 載入 OpenType。
+3. 之後使用上方「OpenType」索引標籤。沒看到時按「常用 → 增益集」選 OpenType，或雙擊 `Start-OpenType.docx`。
 
-其他老師只需要 `manifest.xml` 和安裝檔。更新網站檔案後，Word 重開就是新版，不必重裝。
+網站：https://czpeanut.github.io/opentype/ 。只有功能區按鈕改變時才需要重裝，其他更新重開 Word 就會生效。
+移除：`uninstall-windows.bat`。放回 MathType 工具列：`restore-mathtype.bat`。
 
 ## 使用方式
 
@@ -35,3 +36,4 @@ GitHub Pages 使用 `gh-pages` 分支。改完 `main` 後執行 `git push origin
 - `palette.js`：所有按鈕、公式與 Word 功能區選單的內容，增減按鈕只改這裡
 - `tools/build.py`：改完後重新產生 `word.html`、`manifest.xml` 與圖示
 - `vendor/`：MathLive（MIT）、MathJax（Apache-2.0）、JSZip（MIT）
+- `fonts/latinmodern-math.otf`：Latin Modern Math，GUST Font License，http://www.gust.org.pl/fonts/licenses/GUST-FONT-LICENSE.txt

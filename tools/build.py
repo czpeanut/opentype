@@ -6,7 +6,7 @@ from html import escape as E
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 BASE = 'https://czpeanut.github.io/opentype/'
 GUID = '7c0d1b5e-52b6-4c1e-9f0a-3d8e6a41b27f'
-VERSION = '1.3.0.0'
+VERSION = '1.4.0.0'
 GLYPH = dict(zip('等於 不等於 小於 大於 小於等於 大於等於 約等於 恆等 全等 相似 平行 垂直 正比 加 減 乘 除 正負 負正 點乘 比 右箭頭 推得 等價 左箭頭 雙向 上 下 遞增 遞減 所以 因為 屬於 不屬於 聯集 交集 包含於 包含 空集合 度 角 三角形 正方形 圓 無限大 百分號 階乘'.split(),
                  '= ≠ < > ≤ ≥ ≈ ≡ ≅ ∼ // ⊥ ∝ ＋ − × ÷ ± ∓ · ： → ⇒ ⇔ ← ↔ ↑ ↓ ↗ ↘ ∴ ∵ ∈ ∉ ∪ ∩ ⊂ ⊃ ∅ ° ∠ △ □ ⊙ ∞ % !'.split()))
 GREEK = dict(zip('alpha beta gamma theta phi pi sigma mu lambda omega delta epsilon rho Delta Omega Sigma'.split(), 'αβγθφπσμλωδερΔΩΣ'))
@@ -50,6 +50,7 @@ open('manifest.xml', 'w', encoding='utf8').write(f'''<?xml version="1.0" encodin
   <HighResolutionIconUrl DefaultValue="{BASE}icons/edit-80.png"/>
   <SupportUrl DefaultValue="{BASE}index.html"/>
   <Hosts><Host Name="Document"/></Hosts>
+  <Requirements><Sets DefaultMinVersion="1.1"><Set Name="SharedRuntime" MinVersion="1.1"/></Sets></Requirements>
   <DefaultSettings><SourceLocation DefaultValue="{BASE}word.html"/></DefaultSettings>
   <Permissions>ReadWriteDocument</Permissions>
   <VersionOverrides xmlns="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="VersionOverridesV1_0">
@@ -77,6 +78,14 @@ open('manifest.xml', 'w', encoding='utf8').write(f'''<?xml version="1.0" encodin
   <ExtendedOverrides Url="{BASE}shortcuts.json"></ExtendedOverrides>
 </OfficeApp>
 ''')
+
+# 啟動文件：沿用微軟 office-addin-dev-settings（MIT）的範本，打開就會載入插件
+import zipfile
+with zipfile.ZipFile('tools/launch-template.docx') as z, zipfile.ZipFile('Start-OpenType.docx', 'w', zipfile.ZIP_DEFLATED) as out:
+    for n in z.namelist():
+        d = z.read(n)
+        if n.endswith('/webextension.xml'): d = d.replace(b'00000000-0000-0000-0000-000000000000', GUID.encode()).replace(b'1.0.0.0', VERSION.encode())
+        out.writestr(n, d)
 
 keys = [('toggleTex', '切換 TeX', 'J'), ('showEditor', '打開算式編輯器', 'Q'), ('editSelected', '修改選取的算式', 'U')]
 json.dump({'actions': [{'id': i, 'type': 'ExecuteFunction', 'name': n} for i, n, _ in keys],

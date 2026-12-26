@@ -203,8 +203,8 @@ kbd{font:12px "Segoe UI",system-ui,sans-serif;border:1px solid var(--edge);borde
       <fieldset><legend>排版</legend>
         <label><input type="checkbox" id="o-big"> 行內 \frac 一律放大成 \dfrac</label>
         <label><input type="checkbox" id="o-num"> 獨立算式 $$…$$ 自動編號</label>
-        <label>方程式字型 <select id="o-font"><option>Cambria Math</option><option>XITS Math</option><option>STIX Two Math</option><option>Latin Modern Math</option></select></label>
-        <p class="dim" style="margin:0">XITS、STIX 外觀接近 Times New Roman，電腦需先安裝該字型。</p>
+        <label>方程式字型 <select id="o-font"><option value="Latin Modern Math">KaTeX 字型（Latin Modern）</option><option>Cambria Math</option><option>XITS Math</option><option>STIX Two Math</option></select></label>
+        <p class="dim" style="margin:0">KaTeX 字型由安裝檔裝好；沒裝的電腦開檔時，Word 會改用其他字型顯示。</p>
       </fieldset>
     </div>
   </div>
@@ -215,7 +215,7 @@ kbd{font:12px "Segoe UI",system-ui,sans-serif;border:1px solid var(--edge);borde
   <div class="panel"><h2>貼進 Word</h2>
     <ol><li>按「複製到 Word」。</li><li>在 Word 按 <kbd>Ctrl+V</kbd>。若貼出來是一串 &lt;math&gt; 文字，按右下角貼上選項，改選「只保留文字」。</li><li>整份講義先用 $…$ 打好，再到「轉換 Word 檔」一次轉完，效果等同 MathType 的 Toggle TeX。</li></ol></div>
   <div class="panel"><h2>裝進 Word</h2>
-    <ol><li>Windows：關掉 Word，雙擊 install-windows.bat，再打開 Word，上方會多出「OpenType」索引標籤。</li><li>Mac：執行 install-mac.command 後重開 Word，上方會多出「OpenType」索引標籤。</li><li>Word 網頁版：常用 → 增益集 → 更多增益集 → 上傳我的增益集，選 manifest.xml。</li></ol>
+    <ol><li>下載 <a href="https://github.com/czpeanut/opentype/archive/refs/heads/main.zip">完整資料夾</a>並解壓縮。</li><li>Windows：關掉 Word，雙擊 install-windows.bat。裝好會自動打開 Word 和右側的 OpenType。</li><li>之後在上方「OpenType」索引標籤使用。沒看到的話，按「常用 → 增益集」選 OpenType，或雙擊 Start-OpenType.docx。</li><li>Mac：執行 install-mac.command 後重開 Word。</li></ol>
     <p class="dim">快速鍵需要 Word 2408 版以後（Microsoft 365）。</p></div>
   <div class="panel"><h2>和 MathType 不同的地方</h2>
     <ul><li>虛線格線、底色和多個字的圓圈，Word 方程式沒有對應寫法，會自動改用向量圖，仍可讀回修改。</li><li>舊的 .doc 要先在 Word 另存成 .docx。</li><li>PowerPoint 請用「複製圖片」或「存 SVG」。</li><li>沒有手寫辨識。</li></ul></div>
