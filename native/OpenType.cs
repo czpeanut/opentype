@@ -15,7 +15,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("OpenType")]
 [assembly: AssemblyProduct("OpenType")]
-[assembly: AssemblyVersion("2.3.0.0")]
+[assembly: AssemblyVersion("2.4.0.0")]
 [assembly: ComVisible(false)]
 
 namespace OpenTypeWord {
@@ -42,6 +42,11 @@ static class Log {
   public static readonly string Data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "OpenTypeWord");
   public static void Write(string s) {
     try { Directory.CreateDirectory(Data); File.AppendAllText(Path.Combine(Data, "log.txt"), DateTime.Now.ToString("s") + " " + s + "\r\n"); } catch { }
+  }
+  // 系統的 Times New Roman，給頁面畫字形用；沒有就傳回空字串，改用內附的替代字型
+  public static string Times(string k) {
+    string f = k == "r" ? "times.ttf" : k == "i" ? "timesi.ttf" : k == "b" ? "timesbd.ttf" : k == "bi" ? "timesbi.ttf" : null;
+    try { string p = f == null ? null : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Fonts), f); return p != null && File.Exists(p) ? Convert.ToBase64String(File.ReadAllBytes(p)) : ""; } catch (Exception e) { Write("Font " + e.Message); return ""; }
   }
   public static void Show(string what, Exception e) {
     Write(what + "\r\n" + e);
@@ -351,6 +356,7 @@ class Editor : Form {
 [ComVisible(true), ClassInterface(ClassInterfaceType.AutoDual)]
 public class EditorApi {
   readonly Editor ed; internal EditorApi(Editor e) { ed = e; }
+  public string Font(string k) { return Log.Times(k); }
   // 先讓頁面的呼叫結束，再去動 Word
   void Later(Action a) { ed.BeginInvoke(a); }
   public void Size(int w, int h, int math) { Later(() => ed.Resized(w, h, math)); }
@@ -475,6 +481,7 @@ public class Bridge {
       return s.Start != s.End;
     } catch { return false; }
   }
+  public string Font(string k) { return Log.Times(k); }
   public bool Dark() { return Connect.Dark(); }
   public void Status(string s) { try { app.StatusBar = "OpenType：" + s; } catch { } }
   public void FocusDocument() { try { app.ActiveWindow.SetFocus(); } catch { } }

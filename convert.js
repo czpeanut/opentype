@@ -83,7 +83,41 @@ root.MathJax = {
     },
   },
 };
-const ready = () => root.MathJax.startup.promise;
+/* ---------- 字型：Times New Roman（與 MathType 預設相同） ----------
+   數字、英文字母、希臘字母和逗號句點換成 Times；運算符號、括號、根號維持數學字型。
+   字形輪廓直接畫進算式，看的人不必有這個字型。
+   root.OTFONT(名稱) 由 Windows 版提供系統的 Times New Roman；沒有時用字寬相同的 Liberation Serif。 */
+const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i), LAT = [...range(65, 90), ...range(97, 122)], DIG = range(48, 57), GRK = [...range(0x3B1, 0x3C9), 0x3D5, 0x3D1], GRU = range(0x391, 0x3A9), PUN = [0x21, 0x25, 0x2C, 0x2E, 0x3B, 0x3F];
+const FACES = { r: ['normal', [...DIG, ...LAT, ...GRU, ...PUN]], i: ['italic', [...DIG, ...LAT, ...GRK]], b: ['bold', [...DIG, ...LAT, ...GRU, ...PUN]], bi: ['bold-italic', [...DIG, ...LAT, ...GRK]] };
+async function fontData(k) {
+  if (root.OTFONT) try { const b = await root.OTFONT(k); if (b && b.byteLength) return b; } catch (e) { }
+  const r = await fetch(new URL('vendor/times/' + k + '.ttf', document.baseURI)); if (!r.ok) throw Error('字型 ' + r.status); return r.arrayBuffer();
+}
+let fontState = '';
+async function times() {
+  const jax = root.MathJax.startup.output.font;
+  await Promise.all(Object.entries(FACES).map(async ([k, [variant, want]]) => {
+    const buf = await fontData(k), font = root.opentype.parse(buf), u = 1000 / font.unitsPerEm, out = {}, have = [];
+    for (const c of want) {
+      const g = font.charToGlyph(String.fromCodePoint(c)); if (!g || !g.index) continue;
+      const n = x => Math.round(x * u); let d = '', x1 = -1e9, y0 = 1e9, y1 = -1e9; const P = (x, y) => { x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); return n(x) + ' ' + n(y); };
+      g.getPath(0, 0, font.unitsPerEm); // 讓字形資料載入
+      for (const q of g.path.commands) d += q.type === 'Z' ? 'Z' : q.type === 'Q' ? 'Q' + n(q.x1) + ' ' + n(q.y1) + ' ' + P(q.x, q.y) : q.type === 'C' ? 'C' + n(q.x1) + ' ' + n(q.y1) + ' ' + n(q.x2) + ' ' + n(q.y2) + ' ' + P(q.x, q.y) : q.type + P(q.x, q.y);
+      if (!d) continue; const w = g.advanceWidth * u / 1000, old = (jax.getChar(variant, c) || [])[3] || {}, over = x1 * u / 1000 - w;
+      out[c] = [Math.max(0, y1 * u / 1000), Math.max(0, -y0 * u / 1000), w, { ...(old.sk ? { sk: old.sk } : {}), ...(over > .005 ? { ic: +over.toFixed(3) } : {}), p: d.replace(/^M/, '').replace(/Z$/, '') }]; have.push(c);
+    }
+    jax.defineChars(variant, out); if (k === 'i') jax.defineChars('-tex-mathit', out);
+    // 編輯框用同一份字型顯示
+    if (root.FontFace && document.fonts) { const f = new FontFace('OT Times', buf, { style: /i/.test(k) ? 'italic' : 'normal', weight: /b/.test(k) ? '700' : '400', unicodeRange: have.map(c => 'U+' + c.toString(16)).join(',') }); document.fonts.add(await f.load()); }
+  }));
+  fontState = root.OTFONT ? 'system' : 'bundled';
+}
+let readyP;
+const ready = () => readyP ??= root.MathJax.startup.promise.then(() => times().catch(e => { console.warn('字型沒有載入，改用原來的數學字型：' + e.message); }));
+const ML_FONT = '.ML__cmr{font-family:"OT Times",KaTeX_Main!important}.ML__mathit{font-family:"OT Times",KaTeX_Math!important}.ML__mathbf{font-family:"OT Times",KaTeX_Main!important}';
+// 讓 MathLive 的輸入框也用 Times
+function dress(mf) { const go = () => { if (!mf.shadowRoot || mf.shadowRoot.querySelector('#ot-font')) return; const s = document.createElement('style'); s.id = 'ot-font'; s.textContent = ML_FONT; mf.shadowRoot.append(s); }; go(); mf.addEventListener('mount', go); }
+if (typeof document !== 'undefined' && document.head) { const s = document.createElement('style'); s.textContent = ML_FONT; document.head.append(s); }
 function mathml(tex, display) {
   const s = root.MathJax.tex2mml(clean(tex), { display: !!display });
   if (/<merror/.test(s)) throw Error((s.match(/data-mjx-error="([^"]*)"/) || [])[1] || 'LaTeX 語法錯誤');
@@ -489,11 +523,10 @@ function svg(tex, o = {}) { // o: size(pt) color display
   const pt = o.size || 12, wrap = root.MathJax.tex2svg(clean(tex).replace(/\\tag\*?\{[^}]*\}/g, ''), { display: o.display !== false });
   const s = wrap.querySelector('svg');
   if (wrap.querySelector('[data-mml-node="merror"]')) throw Error('LaTeX 語法錯誤');
-  const vb = s.getAttribute('viewBox').split(' ').map(Number), k = pt / 1000;
+  s.querySelectorAll('mjx-assistive-mml').forEach(x => x.remove()); flatten(s);
+  const vb = ink(s, s.getAttribute('viewBox').split(' ').map(Number)), k = pt / 1000; s.setAttribute('viewBox', vb.join(' '));
   const w = Math.max(vb[2], 100) * k, h = vb[3] * k, depth = (vb[1] + vb[3]) * k;
   s.setAttribute('width', w.toFixed(3) + 'pt'); s.setAttribute('height', h.toFixed(3) + 'pt'); s.removeAttribute('style'); s.removeAttribute('focusable'); s.removeAttribute('role');
-  s.querySelectorAll('mjx-assistive-mml').forEach(x => x.remove());
-  flatten(s);
   // MathJax 的格線與外框靠網頁 CSS，獨立檔案必須把樣式寫進去
   s.querySelectorAll('line, rect[data-frame]').forEach(l => {
     l.setAttribute('stroke', 'currentColor'); l.setAttribute('stroke-width', '70'); if (l.localName === 'rect') l.setAttribute('fill', 'none');
@@ -502,6 +535,16 @@ function svg(tex, o = {}) { // o: size(pt) color display
   let out = new XMLSerializer().serializeToString(s).replace(/currentColor/g, o.color || '#000000');
   if (!/xmlns="/.test(out)) out = out.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
   return { xml: out, w, h, depth };
+}
+// 斜體字的頭尾會超出字寬，圖框要包住實際筆畫
+function ink(s, vb) {
+  if (!document.body) return vb;
+  const box = document.createElement('div'), home = s.parentNode; box.style.cssText = 'position:absolute;left:0;top:0;visibility:hidden;pointer-events:none'; box.append(s); document.body.append(box);
+  try {
+    const b = s.getBBox(), M = 15; if (!b.width || !b.height) return vb;
+    const x0 = Math.min(vb[0], Math.floor(b.x - M)), y0 = Math.min(vb[1], Math.floor(b.y - M)), x1 = Math.max(vb[0] + vb[2], Math.ceil(b.x + b.width + M)), y1 = Math.max(vb[1] + vb[3], Math.ceil(b.y + b.height + M));
+    return [x0, y0, x1 - x0, y1 - y0];
+  } finally { if (home) home.append(s); box.remove(); }
 }
 // MathJax 用「內嵌 svg＋裁切」畫可伸縮的橫線與直線，Word 等軟體不一定認得；換成等大的長方形
 function flatten(s) {
@@ -663,9 +706,9 @@ async function convertPart(env) {
         }
         if (how === 'omml') out = frag(alone ? `<m:oMathPara>${res.xml}</m:oMathPara>` : res.xml);
         else {
-          const sv = svg(j.tex, { size: (j.inf.size || 24) / 2, display: j.disp, color: j.inf.color ? '#' + j.inf.color : '#000000' }), id = await env.addImage(await png(sv), sv.xml);
+          const sv = svg(j.tex, { size: (j.inf.size || 24) / 2, display: j.disp || j.kind === '圖片算式', color: j.inf.color ? '#' + j.inf.color : '#000000' }), id = await env.addImage(await png(sv), sv.xml);
           const tag = alone && (tex.match(/\\tag\{([^}]*)\}/) || [])[1];
-          out = frag(picXml(id, sv, j.tex, env.picId.n++, j.disp) + (tag ? `<w:r><w:t xml:space="preserve">\u2003(${esc(tag)})</w:t></w:r>` : ''));
+          out = frag(picXml(id, sv, j.tex, env.picId.n++, j.disp, (j.inf.size || 24) / 2, j.inf.color ? '#' + j.inf.color : '#000000') + (tag ? `<w:r><w:t xml:space="preserve">\u2003(${esc(tag)})</w:t></w:r>` : ''));
           if (alone) center(j.p);
         }
       }
@@ -682,9 +725,9 @@ async function convertPart(env) {
   if (!/^<\?xml/.test(xml)) xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' + xml;
   return xml;
 }
-function picXml(id, sv, tex, n, disp) {
+function picXml(id, sv, tex, n, disp, pt = 12, color = '#000000') { // 字級與顏色也記在這個字元上，下次修改或轉換才不會變
   const cx = Math.round(sv.w * 12700), cy = Math.round(sv.h * 12700), pos = -Math.round(sv.depth * 2);
-  return `<w:r><w:rPr><w:position w:val="${pos}"/></w:rPr><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${n}" name="Equation ${n}" descr="${esc((disp ? ALTD : ALT) + tex)}"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="${n}" name="eq${n}.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${id.png}"><a:extLst><a:ext uri="{96DAC541-7B7A-43D3-8B79-37D633B846F1}"><asvg:svgBlip xmlns:asvg="http://schemas.microsoft.com/office/drawing/2016/SVG/main" r:embed="${id.svg}"/></a:ext></a:extLst></a:blip><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;
+  return `<w:r><w:rPr><w:color w:val="${color.slice(1)}"/><w:position w:val="${pos}"/><w:sz w:val="${Math.round(pt * 2)}"/><w:szCs w:val="${Math.round(pt * 2)}"/></w:rPr><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${n}" name="Equation ${n}" descr="${esc((disp ? ALTD : ALT) + tex)}"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="${n}" name="eq${n}.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${id.png}"><a:extLst><a:ext uri="{96DAC541-7B7A-43D3-8B79-37D633B846F1}"><asvg:svgBlip xmlns:asvg="http://schemas.microsoft.com/office/drawing/2016/SVG/main" r:embed="${id.svg}"/></a:ext></a:extLst></a:blip><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;
 }
 
 const RELNS = 'http://schemas.openxmlformats.org/package/2006/relationships';
@@ -748,14 +791,12 @@ function fromFlatOpc(xml) {
 const b64 = async bl => { const u = new Uint8Array(await bl.arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return btoa(s); };
 async function picOpc(tex, o = {}) {
   const sv = svg(tex, o), n = 1000 + Math.floor(Math.random() * 1e8), part = (e, t, d) => `<pkg:part pkg:name="/word/media/eq1.${e}" pkg:contentType="${t}" pkg:compression="store"><pkg:binaryData>${d}</pkg:binaryData></pkg:part>`;
-  const run = picXml({ png: 'rIdP', svg: 'rIdS' }, sv, o.alt || tex, n, false);
-  // 字級與顏色也記在這個字元上，下次修改才不會變
-  const keep = run.replace(/<w:position w:val="(-?\d+)"\/>/, `<w:color w:val="${(o.color || '#000000').slice(1)}"/><w:position w:val="$1"/><w:sz w:val="${Math.round((o.size || 12) * 2)}"/><w:szCs w:val="${Math.round((o.size || 12) * 2)}"/>`);
-  return flatOpc(keep).replace('</pkg:package>', `<pkg:part pkg:name="/word/_rels/document.xml.rels" pkg:contentType="application/vnd.openxmlformats-package.relationships+xml"><pkg:xmlData><Relationships xmlns="${RELNS}"><Relationship Id="rIdP" Type="${R}/image" Target="media/eq1.png"/><Relationship Id="rIdS" Type="${R}/image" Target="media/eq1.svg"/></Relationships></pkg:xmlData></pkg:part>${part('png', 'image/png', await b64(await png(sv)))}${part('svg', 'image/svg+xml', await b64(new Blob([sv.xml])))}</pkg:package>`)
+  const run = picXml({ png: 'rIdP', svg: 'rIdS' }, sv, o.alt || tex, n, false, o.size, o.color);
+  return flatOpc(run).replace('</pkg:package>', `<pkg:part pkg:name="/word/_rels/document.xml.rels" pkg:contentType="application/vnd.openxmlformats-package.relationships+xml"><pkg:xmlData><Relationships xmlns="${RELNS}"><Relationship Id="rIdP" Type="${R}/image" Target="media/eq1.png"/><Relationship Id="rIdS" Type="${R}/image" Target="media/eq1.svg"/></Relationships></pkg:xmlData></pkg:part>${part('png', 'image/png', await b64(await png(sv)))}${part('svg', 'image/svg+xml', await b64(new Blob([sv.xml])))}</pkg:package>`)
     .replace('<w:document ', '<w:document xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture" xmlns:r="' + R + '" ');
 }
 const template = t => t.replace(/#[?@]/g, '\\unicode{xE0FF}');
 // MathLive 的輸出整理成一般 LaTeX
 const plain = s => s.replace(/\\placeholder(\[[^\]]*\])?\{((?:[^{}]|\{[^{}]*\})*)\}/g, '{$2}').replace(/\\mleft/g, '\\left').replace(/\\mright/g, '\\right').replace(/\\differentialD\s?/g, 'd').replace(/\\exponentialE\s?/g, 'e').replace(/\\imaginaryI\s?/g, 'i').replace(/\\lparen\s?/g, '(').replace(/\\rparen\s?/g, ')').replace(/\\overarc\b/g, '\\overparen');
-root.Eq = { plain, picOpc, template, opt, outTex, bigFrac, money, TEXRE, altTex, ready, clean, mathml, omml, omml2tex, mathml2tex, importAny, svg, png, docx, flatOpc, fromFlatOpc, ALT, esc };
+root.Eq = { dress, font: () => fontState, plain, picOpc, template, opt, outTex, bigFrac, money, TEXRE, altTex, ready, clean, mathml, omml, omml2tex, mathml2tex, importAny, svg, png, docx, flatOpc, fromFlatOpc, ALT, esc };
 })(self);

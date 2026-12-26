@@ -76,7 +76,8 @@ eqs['Inline'] = ('#?', False); eqs['Display'] = ('#?', True); eqs['Number'] = (r
 with sync_playwright() as p:
     b = p.chromium.launch(); g = b.new_page(viewport={'width': 400, 'height': 300})
     g.set_content('<body style="margin:0;background:transparent"></body>')
-    for x in ('mtef.js', 'convert.js', 'vendor/tex-svg-full.js'): g.add_script_tag(path=x)
+    for x in ('mtef.js', 'convert.js', 'vendor/tex-svg-full.js', 'vendor/opentype.min.js'): g.add_script_tag(path=x)
+    g.evaluate('F=>{window.OTFONT=async k=>Uint8Array.from(atob(F[k]),c=>c.charCodeAt(0)).buffer}', {k: base64.b64encode(open(f'vendor/times/{k}.ttf', 'rb').read()).decode() for k in ('r', 'i', 'b', 'bi')})
     g.evaluate('Eq.ready()')
     # 字級寫成基準 2000、顏色寫成 123456，插入時由 DLL 換成游標處的字級與顏色
     res = g.evaluate('''L=>L.map(([k,t,d])=>{const o=Eq.omml(Eq.template(t),{display:d,size:2000,color:'123456'});return [k,o.xml.replace(/[\\r\\n\\t]+/g,' '),o.warn]})''', [[k, *v] for k, v in eqs.items()])

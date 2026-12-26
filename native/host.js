@@ -4,6 +4,7 @@
 const H = window.chrome?.webview?.hostObjects?.sync?.ot || window.OTMOCK, acts = {};
 const get = s => { s = String(s ?? ''); if (s[0] === '!') throw Error(s.slice(1)); return s; };
 const list = s => { const a = JSON.parse(get(s)).map(range); return { items: a, load() { } }; };
+if (H?.Font || window.chrome?.webview) window.OTFONT = async k => { const s = String(H.Font(k) || ''); return s ? Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer : null; }; // 這台電腦的 Times New Roman
 let later = [], wrote = false;
 function range(i) {
   const h = i.h;

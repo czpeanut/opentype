@@ -2,7 +2,9 @@
 (function () {
 'use strict';
 const H = window.chrome?.webview?.hostObjects?.sync?.ed || window.EDMOCK, $ = id => document.getElementById(id), mf = $('mf');
+if (H?.Font || window.chrome?.webview) window.OTFONT = async k => { const s = String(H.Font(k) || ''); return s ? Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer : null; }; // 這台電腦的 Times New Roman
 const TIP = 'Enter 完成　Tab 下一格　Esc 取消';
+Eq.dress(mf); Eq.ready();
 MathLive.MathfieldElement.fontsDirectory = new URL('vendor/fonts', document.baseURI).href;
 MathLive.MathfieldElement.soundsDirectory = null;
 const saved = (k, d) => { try { return JSON.parse(localStorage.getItem('eq.o.' + k)) ?? d; } catch { return d; } };

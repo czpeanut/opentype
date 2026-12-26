@@ -95,7 +95,7 @@ if '--icons' in sys.argv:
     with sync_playwright() as p:
         b = p.chromium.launch(); g = b.new_page(viewport={'width': 100, 'height': 100})
         g.set_content('<body style="margin:0;background:transparent"></body>')
-        for f in ('mtef.js', 'convert.js', 'vendor/tex-svg-full.js'): g.add_script_tag(path=f)
+        for f in ('mtef.js', 'convert.js', 'vendor/tex-svg-full.js', 'vendor/opentype.min.js'): g.add_script_tag(path=f)
         g.evaluate('Eq.ready()')
         def shot(name, svg, fill=1):
             for s in (16, 32, 80):

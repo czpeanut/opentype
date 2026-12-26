@@ -4,7 +4,7 @@ const $ = id => document.getElementById(id);
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('eq.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('eq.' + k, JSON.stringify(v)); } catch { } } };
 let tt; const toast = s => { $('toast').textContent = s; $('toast').classList.add('on'); clearTimeout(tt); tt = setTimeout(() => $('toast').classList.remove('on'), 2600); };
 
-const mf = $('mf');
+const mf = $('mf'); Eq.dress(mf);
 MathLive.MathfieldElement.fontsDirectory = new URL('vendor/fonts', document.baseURI).href;
 MathLive.MathfieldElement.soundsDirectory = null;
 let mjReady = false;
@@ -322,7 +322,7 @@ async function word() {
   async function convertDoc() {
     say('轉換中…'); $('w-all').disabled = true;
     try {
-      const { blob, log } = await Eq.docx(await docBytes(), { from: { tex: true, mt: true }, to: $('w-mode').value, font: $('o-font').value, number: $('o-num').checked, bigFrac: $('o-big').checked });
+      const { blob, log } = await Eq.docx(await docBytes(), { from: { tex: true, mt: true, img: true }, to: $('w-mode').value, font: $('o-font').value, number: $('o-num').checked, bigFrac: $('o-big').checked });
       const n = log.filter(l => l.ok).length, bad = log.filter(l => !l.ok);
       if (n) { const b = toB64(new Uint8Array(await blob.arrayBuffer())); await Word.run(async c => { c.application.createDocument(b).open(); await c.sync(); }); }
       say((n ? `轉換 ${n} 個算式，已開成新文件，原文件沒有改動。` : '沒有找到 $…$ 或 MathType 算式。') + (bad.length ? `有 ${bad.length} 個無法轉換並保留原樣：${bad.map(l => l.tex + '（' + l.msg + '）').join('；')}` : ''));

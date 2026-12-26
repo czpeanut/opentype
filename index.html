@@ -170,7 +170,7 @@ kbd{font:12px "Segoe UI",system-ui,sans-serif;border:1px solid var(--edge);borde
       <details id="d-set"><summary>圖片、存檔與設定</summary>
         <div class="bar"><button class="cp" id="c-png">複製圖片</button><button class="cp" id="d-png">存 PNG</button><button class="cp" id="d-svg">存 SVG</button><button class="web" id="d-docx">存 Word 檔</button><button class="wd cp" id="c-tex2">複製 LaTeX</button></div>
         <div class="bar">
-          <label class="wd">插入成 <select id="w-mode"><option value="omml">Word 方程式</option><option value="img">KaTeX 外觀</option></select></label>
+          <label class="wd">插入成 <select id="w-mode"><option value="omml">Word 方程式</option><option value="img">OpenType 算式</option></select></label>
           <label>圖片字級 <input type="number" id="size" min="6" max="96" value="12"> pt</label>
           <label>圖片顏色 <input type="color" id="color" value="#000000"></label>
           <label>LaTeX 外框 <select id="wrap"><option value="$">$ … $</option><option value="$$">$$ … $$</option><option value="">不加</option><option value="\(">\( … \)</option></select></label>
@@ -203,8 +203,8 @@ kbd{font:12px "Segoe UI",system-ui,sans-serif;border:1px solid var(--edge);borde
       <fieldset><legend>排版</legend>
         <label><input type="checkbox" id="o-big"> 行內 \frac 一律放大成 \dfrac</label>
         <label><input type="checkbox" id="o-num"> 獨立算式 $$…$$ 自動編號</label>
-        <label>方程式字型 <select id="o-font"><option value="Latin Modern Math">KaTeX 字型（Latin Modern）</option><option>Cambria Math</option><option>XITS Math</option><option>STIX Two Math</option></select></label>
-        <p class="dim" style="margin:0">KaTeX 字型由安裝檔裝好；沒裝的電腦開檔時，Word 會改用其他字型顯示。</p>
+        <label>Word 方程式字型 <select id="o-font"><option value="Latin Modern Math">KaTeX 字型（Latin Modern）</option><option>Cambria Math</option><option>XITS Math</option><option>STIX Two Math</option></select></label>
+        <p class="dim" style="margin:0">OpenType 算式固定用 Times New Roman。這個選項只影響「Word 方程式」，Word 限定要用數學字型。</p>
       </fieldset>
     </div>
   </div>
@@ -226,6 +226,7 @@ kbd{font:12px "Segoe UI",system-ui,sans-serif;border:1px solid var(--edge);borde
 <script src="convert.js"></script>
 <script src="vendor/tex-svg-full.js"></script>
 <script src="vendor/jszip.min.js"></script>
+<script src="vendor/opentype.min.js"></script>
 <script src="palette.js"></script>
 <script src="app.js"></script>
 </body>

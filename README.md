@@ -10,10 +10,10 @@
 
 ## 使用方式
 
-- 按功能區或右側工具列的按鈕，文件游標處會出現編輯框，用 KaTeX 排版直接輸入。Enter 完成、Tab 下一格、Esc 取消；點文件別處也會自動完成。
+- 按功能區或右側工具列的按鈕，文件游標處會出現編輯框，用 即時排版直接輸入。Enter 完成、Tab 下一格、Esc 取消；點文件別處也會自動完成。
 - 雙擊算式可再修改，包括舊的 MathType 與方程式編輯器 3.0 算式。
 - 整條公式按一下直接寫進文件。
-- 預設寫成 KaTeX 外觀的向量圖（原始碼存在裡面），分數不會被 Word 縮小，別台電腦不裝字型也一樣。要改用 Word 內建方程式，在右側工具列的「插入成」切換。
+- 預設寫成 Times New Roman 的向量圖（原始碼存在裡面），分數不會被 Word 縮小，別台電腦不裝字型也一樣。要改用 Word 內建方程式，在右側工具列的「插入成」切換。
 
 ## 更新網站
 
@@ -35,5 +35,5 @@ GitHub Pages 使用 `gh-pages` 分支。改完 `main` 後執行 `git push origin
 - `tools/build_native.py`：重新產生 Windows 版安裝檔
 - `tools/build.py`：重新產生網頁增益集的 `word.html`、`manifest.xml` 與圖示（Mac 用）
 - `native/lib/`：Microsoft WebView2 SDK 元件（微軟授權可隨程式散布）
-- `vendor/`：MathLive（MIT）、MathJax（Apache-2.0）、JSZip（MIT）
+- `vendor/`：MathLive（MIT）、MathJax（Apache-2.0）、JSZip（MIT）、opentype.js（MIT）、Liberation Serif（OFL 1.1，網頁版與沒有 Times New Roman 時的替代字型）
 - `fonts/latinmodern-math.otf`：Latin Modern Math，GUST Font License，http://www.gust.org.pl/fonts/licenses/GUST-FONT-LICENSE.txt
