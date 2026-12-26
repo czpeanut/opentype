@@ -159,5 +159,8 @@ const RIBBON = [
   ] },
 ];
 
-root.Palette = { PIN, SYMBOLS, TEMPLATES, TABS, RIBBON };
+// 編輯時的快速鍵，和 MathType 相同
+const KEYS = [['ctrl+f', '\\dfrac{#@}{#?}', '分數'], ['ctrl+r', '\\sqrt{#@}', '根號'], ['ctrl+h', '#@^{#?}', '上標'], ['ctrl+l', '#@_{#?}', '下標'], ['ctrl+j', '#@_{#?}^{#?}', '上下標'], ['ctrl+9', '\\left(#@\\right)', '小括號'], ['ctrl+[', '\\left[#@\\right]', '中括號'], ['ctrl+i', '\\int_{#?}^{#?}{#?}\\,dx', '定積分'], ['ctrl+m', '\\begin{bmatrix}#?&#?&#?\\\\#?&#?&#?\\\\#?&#?&#?\\end{bmatrix}', '3×3 矩陣']];
+
+root.Palette = { KEYS, PIN, SYMBOLS, TEMPLATES, TABS, RIBBON };
 })(typeof self === 'undefined' ? globalThis : self);

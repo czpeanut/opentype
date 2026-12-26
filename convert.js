@@ -721,6 +721,16 @@ function fromFlatOpc(xml) {
   const t = [...d.getElementsByTagNameNS(W, 't')].map(x => x.textContent).join(''); TEXRE.lastIndex = 0; const h = TEXRE.exec(t);
   return h ? (h[1] ?? h[2] ?? h[3] ?? h[4]) : '';
 }
+// 和文字基線對齊的向量圖，原始碼存在替代文字裡，之後可以讀回來改
+const b64 = async bl => { const u = new Uint8Array(await bl.arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return btoa(s); };
+async function picOpc(tex, o = {}) {
+  const sv = svg(tex, o), n = 1000 + Math.floor(Math.random() * 1e8), part = (e, t, d) => `<pkg:part pkg:name="/word/media/eq1.${e}" pkg:contentType="${t}" pkg:compression="store"><pkg:binaryData>${d}</pkg:binaryData></pkg:part>`;
+  const run = picXml({ png: 'rIdP', svg: 'rIdS' }, sv, o.alt || tex, n, false);
+  return flatOpc(run).replace('</pkg:package>', `<pkg:part pkg:name="/word/_rels/document.xml.rels" pkg:contentType="application/vnd.openxmlformats-package.relationships+xml"><pkg:xmlData><Relationships xmlns="${RELNS}"><Relationship Id="rIdP" Type="${R}/image" Target="media/eq1.png"/><Relationship Id="rIdS" Type="${R}/image" Target="media/eq1.svg"/></Relationships></pkg:xmlData></pkg:part>${part('png', 'image/png', await b64(await png(sv)))}${part('svg', 'image/svg+xml', await b64(new Blob([sv.xml])))}</pkg:package>`)
+    .replace('<w:document ', '<w:document xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture" xmlns:r="' + R + '" ');
+}
 const template = t => t.replace(/#[?@]/g, '\\unicode{xE0FF}');
-root.Eq = { template, opt, outTex, bigFrac, money, TEXRE, altTex, ready, clean, mathml, omml, omml2tex, mathml2tex, importAny, svg, png, docx, flatOpc, fromFlatOpc, ALT, esc };
+// MathLive 的輸出整理成一般 LaTeX
+const plain = s => s.replace(/\\placeholder(\[[^\]]*\])?\{((?:[^{}]|\{[^{}]*\})*)\}/g, '{$2}').replace(/\\mleft/g, '\\left').replace(/\\mright/g, '\\right').replace(/\\differentialD\s?/g, 'd').replace(/\\exponentialE\s?/g, 'e').replace(/\\imaginaryI\s?/g, 'i').replace(/\\lparen\s?/g, '(').replace(/\\rparen\s?/g, ')').replace(/\\overarc\b/g, '\\overparen');
+root.Eq = { plain, picOpc, template, opt, outTex, bigFrac, money, TEXRE, altTex, ready, clean, mathml, omml, omml2tex, mathml2tex, importAny, svg, png, docx, flatOpc, fromFlatOpc, ALT, esc };
 })(self);

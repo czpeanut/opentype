@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><title>OpenType 編輯框</title>
+<link rel="stylesheet" href="vendor/mathlive-fonts.css">
+<style>
+*{box-sizing:border-box}html,body{margin:0;background:#fff;overflow:hidden}
+#box{display:inline-block;border:1px solid #185abd;background:#fff;min-width:90px}
+math-field{display:block;border:0;outline:0;padding:2px 6px;background:#fff;color:#000;min-width:80px;--caret-color:#185abd;--selection-background-color:#cfe0f7;--placeholder-color:#185abd;--placeholder-opacity:.75;--contains-highlight-background-color:transparent}
+math-field::part(virtual-keyboard-toggle),math-field::part(menu-toggle){display:none}
+math-field::part(container){overflow:visible}math-field::part(content){overflow:visible;padding:0}
+#pv{padding:2px 6px;border-top:1px dashed #c8c6c4}#pv svg{display:block}
+#tip{font:11px/1.6 "Segoe UI","Microsoft JhengHei UI",sans-serif;color:#605e5c;background:#f3f2f1;padding:0 6px;white-space:nowrap}
+#tip.bad{color:#a4262c}
+</style></head><body><div id="box"><math-field id="mf"></math-field><div id="pv" hidden></div><div id="tip"></div></div>
+<script src="vendor/mathlive.min.js"></script><script src="mtef.js"></script><script src="convert.js"></script><script src="vendor/tex-svg-full.js"></script><script src="palette.js"></script><script src="eqs.js"></script><script src="edit.js"></script>
+</body></html>

@@ -28,7 +28,7 @@ let mode = 'compose', place = null; // Word 裡預設 direct：按鈕直接寫�
 let level = store.get('level', '高中'), topic = store.get('topic', {});
 const blank = s => s.replace(/#[?@]/g, '{\\square}');
 const insert = (tex, whole) => {
-  if (mode === 'direct') return place(tex, true);
+  if (mode === 'direct') return place(tex, true, whole);
   mf.insert(wrapSel(tex), { selectionMode: /#[?@]/.test(tex) ? 'placeholder' : 'after', focus: true }); sync(); if (whole) toast('已放進編輯區'); };
 function key([tex, name, view], label) {
   const b = document.createElement('button'), v = view || blank(tex);
@@ -107,7 +107,7 @@ $('q').oninput = drawPal;
 $('mx').onclick = e => { const c = e.target.dataset.cmd; if (c) { mf.executeCommand(c); mf.focus(); sync(); } };
 
 /* ---------- 編輯器同步 ---------- */
-const plain = s => s.replace(/\\placeholder(\[[^\]]*\])?\{((?:[^{}]|\{[^{}]*\})*)\}/g, '{$2}').replace(/\\mleft/g, '\\left').replace(/\\mright/g, '\\right').replace(/\\differentialD\s?/g, 'd').replace(/\\exponentialE\s?/g, 'e').replace(/\\imaginaryI\s?/g, 'i').replace(/\\lparen\s?/g, '(').replace(/\\rparen\s?/g, ')').replace(/\\overarc\b/g, '\\overparen');
+const plain = Eq.plain;
 let ok = true;
 function check() {
   const t = $('src').value.trim(); ok = true; $('err').textContent = '';
@@ -207,7 +207,7 @@ for (const id of ['wrap', 'size', 'color', 'big', 'slash', 'half', 'o-big', 'o-n
   e.addEventListener('change', () => { store.set('o.' + id, e[k]); setOpt(); });
 }
 setOpt();
-const KEYS = [['ctrl+f', '\\dfrac{#@}{#?}', '分數'], ['ctrl+r', '\\sqrt{#@}', '根號'], ['ctrl+h', '#@^{#?}', '上標'], ['ctrl+l', '#@_{#?}', '下標'], ['ctrl+j', '#@_{#?}^{#?}', '上下標'], ['ctrl+9', '\\left(#@\\right)', '小括號'], ['ctrl+[', '\\left[#@\\right]', '中括號'], ['ctrl+i', '\\int_{#?}^{#?}{#?}\\,dx', '定積分'], ['ctrl+m', '\\begin{bmatrix}#?&#?&#?\\\\#?&#?&#?\\\\#?&#?&#?\\end{bmatrix}', '3×3 矩陣']];
+const { KEYS } = Palette;
 const WKEYS = [['Alt、O T、F', 'Word 內：分數（R 根號、H 次方、L 下標、V 向量）'], ['Alt、O T、J', 'Word 內：$…$ 與方程式互換'], ['Alt、O T、U', 'Word 內：修改游標所在的算式'], ['Alt、O T、E', 'Word 內：打開編輯工具列']];
 const TYPED = [['/', '分數'], ['^', '次方'], ['_', '下標'], ['sqrt', '根號'], ['pi、theta、alpha', '希臘字母'], ['<=、>=、!=', '≤、≥、≠'], ['//', '平行'], ['vec', '向量（半箭頭）'], ['\\ray', '射線（全箭頭）'], ['Tab', '跳到下一格'], ['\\', '輸入 LaTeX 指令']];
 $('keys').innerHTML = [...KEYS.map(k => [k[0].replace('ctrl', 'Ctrl').replace(/\+(.)$/, (m, c) => '+' + c.toUpperCase()), k[2]]), ...WKEYS, ...TYPED].map(([a, b]) => `<tr><td><kbd>${Eq.esc(a)}</kbd></td><td>${b}</td></tr>`).join('');
@@ -250,6 +250,7 @@ async function word() {
       const o = Eq.omml(tex, { display: disp, size: size ? Math.round(size * 2) : 0, color: col === '#000000' ? '' : col.slice(1), font: $('o-font').value });
       if (!o.warn.length) { return rng.insertOoxml(Eq.flatOpc(disp ? `<m:oMathPara>${o.xml}</m:oMathPara>` : o.xml), 'Replace'); }
     }
+    if (window.OT) return rng.insertOoxml(await Eq.picOpc(tex, { size: size || 12, color: col, display: disp }), 'Replace'); // 本機版：和基線對齊的向量圖
     const sv = Eq.svg(tex, { size: size || 12, color: col, display: disp }), png = new Uint8Array(await (await Eq.png(sv)).arrayBuffer());
     const pic = rng.insertInlinePictureFromBase64(toB64(png), 'Replace');
     pic.altTextDescription = Eq.ALT + tex; pic.lockAspectRatio = false; pic.width = sv.w; pic.height = sv.h; return pic;
@@ -266,6 +267,8 @@ async function word() {
     const x = Eq.omml(Eq.template(t), { display: true, size: Math.round((r.font.size || 12) * 2), font: $('o-font').value }).xml;
     r.insertOoxml(Eq.flatOpc(`<m:oMathPara>${x}</m:oMathPara>`), 'Replace'); await c.sync(); say('已插入，點虛線框填入內容。');
   })();
+  // 本機版：按鈕交給文件上的編輯框，整條公式直接寫入
+  if (window.OT) { const write = place; place = (t, fromKey, whole) => fromKey ? OT.edit(t, whole) : write(t); }
   direct = t => place($('big').checked ? Eq.bigFrac(t) : t);
   // 功能區選單：直接插入範本，空格留給老師在 Word 裡填
   Palette.RIBBON.forEach(g => g.menus.forEach(m => m.items.forEach(([, tex], i) => { ribbon['ins' + m.id + i] = () => place(tex, true); })));

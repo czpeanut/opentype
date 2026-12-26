@@ -36,7 +36,8 @@ window.Office = {
     } catch (e) { done({ status: 'failed', error: e }); }
   } } },
 };
-window.OT = { run: async k => { for (let i = 0; i < 200 && !document.body.classList.contains('in-word'); i++) await new Promise(r => setTimeout(r, 50)); await acts[k](); } };
+try { if (localStorage.getItem('eq.o.w-mode') === null) localStorage.setItem('eq.o.w-mode', '"img"'); } catch { }
+window.OT = { edit(t, whole) { H.Edit(t, !!whole); }, run: async k => { for (let i = 0; i < 200 && !document.body.classList.contains('in-word'); i++) await new Promise(r => setTimeout(r, 50)); await acts[k](); } };
 addEventListener('DOMContentLoaded', () => {
   for (const id of ['w-read', 'w-sel']) document.getElementById(id).addEventListener('click', () => H.Whole(), true); // 游標點在算式裡就算選到
   const m = document.getElementById('w-msg'); new MutationObserver(() => H.Status(m.textContent)).observe(m, { childList: true, characterData: true, subtree: true });

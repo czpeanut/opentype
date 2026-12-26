@@ -26,7 +26,7 @@ def uid(p):
 def item(x, w, h, label=False):
     tex, name, view = x[0], x[1], VIEW.get(x[1]) or (x[2] if len(x) > 2 else None)
     # item 的 id 就帶著算式編號，按下時直接查表
-    return f'<item id="{uid(eq(tex) + "_")}" image="{pic(tex, view, w, h)}" ' + (f'label="{E(name)}" ' if label else '') + f'screentip="{E(name)}"/>'
+    return f'<item id="{uid(eq(tex) + "_")}{"w" if label else ""}" image="{pic(tex, view, w, h)}" ' + (f'label="{E(name)}" ' if label else '') + f'screentip="{E(name)}"/>'
 def gallery(label, icon, items, cols, w, h, tip, size=None, labels=False, key=None):
     return (f'<gallery id="{uid("gl")}" label="{E(label)}" image="{icon}" ' + (f'size="{size}" ' if size else '') + (f'keytip="{key}" ' if key else '')
             + f'screentip="{E(label)}" supertip="{E(tip)}" columns="{cols}" itemWidth="{w}" itemHeight="{h}" showItemLabel="{"true" if labels else "false"}" onAction="Pick">'
@@ -96,7 +96,8 @@ print(len(eqs), 'equations', len(pics), 'pictures', 'warn:', bad)
 W = OUT + '/web'; os.makedirs(W)
 page = open('index.html', encoding='utf8').read()
 open(W + '/word-local.html', 'w', encoding='utf8').write(page.replace('<title>', '<script src="host.js"></script>\n<title>', 1))
-for f in ('app.js', 'convert.js', 'mtef.js', 'palette.js', 'native/host.js'): shutil.copy(f, W)
+for f in ('app.js', 'convert.js', 'mtef.js', 'palette.js', 'native/host.js', 'native/edit.html', 'native/edit.js'): shutil.copy(f, W)
+open(W + '/eqs.js', 'w', encoding='utf8').write('window.EQS=' + json.dumps({k: v[0] for k, v in eqs.items()}, ensure_ascii=False))
 shutil.copytree('vendor', W + '/vendor')
 for f in glob.glob('native/lib/*.dll'): shutil.copy(f, OUT)
 for a in ('x64', 'x86'): shutil.copytree('native/lib/' + a, f'{OUT}/{a}')
