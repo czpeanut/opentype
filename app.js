@@ -239,6 +239,10 @@ async function word() {
   const inf = await Office.onReady(); if (inf.host !== 'Word') return;
   await Eq.ready();
   document.body.classList.add('in-word');
+  // 深淺色跟著 Word 的佈景主題，不跟 Windows
+  const th = Office.context?.officeTheme, bg = th?.bodyBackgroundColor || '', lum = /^#[0-9a-f]{6}$/i.test(bg) ? parseInt(bg.slice(1, 3), 16) * .3 + parseInt(bg.slice(3, 5), 16) * .59 + parseInt(bg.slice(5), 16) * .11 : 255;
+  document.documentElement.dataset.theme = lum < 128 ? 'dark' : 'light';
+  if (bg && lum < 255) document.body.style.setProperty('--panel', bg);
 
   async function put(rng, tex, disp, size, color) {
     const col = color && /^#[0-9a-f]{6}$/i.test(color) ? color : '#000000', asPic = $('w-mode').value === 'img';

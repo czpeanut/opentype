@@ -6,7 +6,7 @@ from html import escape as E
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 BASE = 'https://czpeanut.github.io/opentype/'
 GUID = '7c0d1b5e-52b6-4c1e-9f0a-3d8e6a41b27f'
-VERSION = '1.2.0.0'
+VERSION = '1.3.0.0'
 GLYPH = dict(zip('等於 不等於 小於 大於 小於等於 大於等於 約等於 恆等 全等 相似 平行 垂直 正比 加 減 乘 除 正負 負正 點乘 比 右箭頭 推得 等價 左箭頭 雙向 上 下 遞增 遞減 所以 因為 屬於 不屬於 聯集 交集 包含於 包含 空集合 度 角 三角形 正方形 圓 無限大 百分號 階乘'.split(),
                  '= ≠ < > ≤ ≥ ≈ ≡ ≅ ∼ // ⊥ ∝ ＋ − × ÷ ± ∓ · ： → ⇒ ⇔ ← ↔ ↑ ↓ ↗ ↘ ∴ ∵ ∈ ∉ ∪ ∩ ⊂ ⊃ ∅ ° ∠ △ □ ⊙ ∞ % !'.split()))
 GREEK = dict(zip('alpha beta gamma theta phi pi sigma mu lambda omega delta epsilon rho Delta Omega Sigma'.split(), 'αβγθφπσμλωδερΔΩΣ'))
@@ -86,21 +86,21 @@ json.dump({'actions': [{'id': i, 'type': 'ExecuteFunction', 'name': n} for i, n,
 if '--icons' in sys.argv:
     from playwright.sync_api import sync_playwright
     os.makedirs('icons', exist_ok=True)
-    P = lambda d, c='#282421': f'<path d="{d}" stroke="{c}"/>'
-    RED = '#c8371e'
-    LINE = {'Inline': P('M2 6h20M2 18h20') + P('M9 9.500l6 5M15 9.500l-6 5', RED), 'Display': P('M2 4h20M2 20h20') + P('M8 9h8v6H8z', RED), 'Number': P('M2 8h12v8H2z') + P('M18.500 7q-2 5 0 10M21 7q2 5 0 10', RED),
-            'Edit': P('M2 14l3-2 4 8 5-17h8') + P('M13 10l7 9M20 10l-7 9', RED), 'Toggle': P('M2 7h18M16 3l4 4-4 4') + P('M22 17H4M8 13l-4 4 4 4', RED),
-            'Modify': P('M3 21l2-6L16 4l4 4L9 19z') + P('M13 21h8', RED), 'All': P('M5 2h14v20H5z') + P('M9 8h6M9 12h6M9 16h6', RED)}
+    P = lambda d, c='#424242': f'<path d="{d}" stroke="{c}"/>'
+    BLUE = '#185abd'  # Word 藍
+    LINE = {'Inline': P('M2 6h20M2 18h20') + P('M9 9.500l6 5M15 9.500l-6 5', BLUE), 'Display': P('M2 4h20M2 20h20') + P('M8 9h8v6H8z', BLUE), 'Number': P('M2 8h12v8H2z') + P('M18.500 7q-2 5 0 10M21 7q2 5 0 10', BLUE),
+            'Edit': P('M2 14l3-2 4 8 5-17h8') + P('M13 10l7 9M20 10l-7 9', BLUE), 'Toggle': P('M2 7h18M16 3l4 4-4 4') + P('M22 17H4M8 13l-4 4 4 4', BLUE),
+            'Modify': P('M3 21l2-6L16 4l4 4L9 19z') + P('M13 21h8', BLUE), 'All': P('M5 2h14v20H5z') + P('M9 8h6M9 12h6M9 16h6', BLUE)}
     with sync_playwright() as p:
         b = p.chromium.launch(); g = b.new_page(viewport={'width': 100, 'height': 100})
         g.set_content('<body style="margin:0;background:transparent"></body>')
         for f in ('mtef.js', 'convert.js', 'vendor/tex-svg-full.js'): g.add_script_tag(path=f)
         g.evaluate('Eq.ready()')
-        def shot(name, svg):
+        def shot(name, svg, fill=1):
             for s in (16, 32, 80):
-                g.evaluate('([v,s])=>{document.body.innerHTML=`<div id=o style="width:${s}px;height:${s}px;display:grid;place-items:center">${v}</div>`;const e=o.firstElementChild,k=Math.min(s/e.viewBox.baseVal.width,s/e.viewBox.baseVal.height);e.setAttribute("width",e.viewBox.baseVal.width*k);e.setAttribute("height",e.viewBox.baseVal.height*k)}', [svg, s])
+                g.evaluate('([v,s,f])=>{document.body.innerHTML=`<div id=o style="width:${s}px;height:${s}px;display:grid;place-items:center">${v}</div>`;const e=o.firstElementChild,k=Math.min(s/e.viewBox.baseVal.width,s/e.viewBox.baseVal.height*f,s*f/e.viewBox.baseVal.width*1.25);e.setAttribute("width",e.viewBox.baseVal.width*k);e.setAttribute("height",e.viewBox.baseVal.height*k)}', [svg, s, fill])
                 g.locator('#o').screenshot(path=f'icons/{name.lower()}-{s}.png', omit_background=True)
-        for n, d in LINE.items(): shot(n, f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{d}</svg>')
+        for n, d in LINE.items(): shot(n, f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">{d}</svg>')
         for gr in ribbon:
-            for m in gr['menus']: shot(m['id'], g.evaluate('t=>Eq.svg(t,{color:"#282421",size:12}).xml', m['icon']))
+            for m in gr['menus']: shot(m['id'], g.evaluate('t=>Eq.svg(t,{color:"#424242",size:12}).xml', m['icon']), 1.02 if m['id'] in ('TFra', 'TFen', 'TMat') else .74)
         b.close()
