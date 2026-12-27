@@ -69,16 +69,19 @@ function setup() {
   mf.inlineShortcuts = { ...mf.inlineShortcuts, '//': '\\parallel', 'vec': '\\overrightharpoon{#?}', 'cases': '\\begin{cases}#?\\\\#?\\end{cases}', 'deg': '^{\\circ}' };
   mf.smartFence = true; mf.menuItems = []; mf.mathVirtualKeyboardPolicy = 'manual';
 }
+async function openOne(o) {
+  await Eq.ready(); busy = false; st = o; setup(); mf.style.fontSize = o.css + 'px'; mf.style.color = o.color;
+  let t = o.tex || ''; if (o.xml) { let why = ''; try { t = Eq.fromFlatOpc(o.xml) || ''; } catch (e) { why = '（' + e.message + '）'; } if (!t) { H.Fail('讀不出選取的算式，原來的內容沒有改動。' + why + (o.prog ? '\n物件類型：' + o.prog : '')); return; } }
+  if (o.ole) { st.color = window.Mtef.color() || '#000000'; mf.style.color = st.color; } // 舊 MathType 保留原來的顏色
+  t = window.Mtef.layout(t); // 之前轉錯的直式除法，打開時一併改正
+  mf.setValue(toEdit(t), { silenceNotifications: true }); mf.executeCommand('moveToMathfieldEnd');
+  const add = o.id ? EQS[o.id] : o.add; if (add) { if (o.wrap) { mf.setValue(o.wrap, { silenceNotifications: true }); mf.executeCommand('selectAll'); } put(add); }
+  mf.focus(); changed();
+}
 window.ED = {
   // o: {pt, css, color, tex, id, xml, wrap}
   async open(o) {
-    await Eq.ready(); busy = false; st = o; setup(); mf.style.fontSize = o.css + 'px'; mf.style.color = o.color;
-    let t = o.tex || ''; if (o.xml) { let why = ''; try { t = Eq.fromFlatOpc(o.xml) || ''; } catch (e) { why = '（' + e.message + '）'; } if (!t) { H.Fail('讀不出選取的算式，原來的內容沒有改動。' + why); return; } }
-    if (o.ole) { st.color = window.Mtef.color() || '#000000'; mf.style.color = st.color; } // 舊 MathType 保留原來的顏色
-    t = window.Mtef.layout(t); // 之前轉錯的直式除法，打開時一併改正
-    mf.setValue(toEdit(t), { silenceNotifications: true }); mf.executeCommand('moveToMathfieldEnd');
-    const add = o.id ? EQS[o.id] : o.add; if (add) { if (o.wrap) { mf.setValue(o.wrap, { silenceNotifications: true }); mf.executeCommand('selectAll'); } put(add); }
-    mf.focus(); changed();
+    try { await openOne(o); } catch (e) { H.Fail('編輯框沒有成功打開，文件沒有改動。（' + e.message + '）'); }
   },
   insert(id, t) { put(id ? EQS[id] : t); mf.focus(); },
   // away：老師點到別處了，寫入後不要搶游標

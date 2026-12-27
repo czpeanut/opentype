@@ -15,7 +15,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("OpenType")]
 [assembly: AssemblyProduct("OpenType")]
-[assembly: AssemblyVersion("2.4.0.0")]
+[assembly: AssemblyVersion("2.4.1.0")]
 [assembly: ComVisible(false)]
 
 namespace OpenTypeWord {
@@ -271,8 +271,7 @@ class Editor : Form {
   // 目前選到的是不是算式
   static bool IsEquation(dynamic sel) {
     try { if (sel.OMaths.Count > 0) return true; } catch { }
-    try { if (sel.InlineShapes.Count == 1 && sel.End - sel.Start == 1) { dynamic i = sel.InlineShapes.Item(1); return ((string)i.AlternativeText ?? "").StartsWith("LaTeX") || Bridge.IsOldEquation(sel); } } catch { }
-    return false;
+    return IsOurs(sel) && sel.End - sel.Start == 1 || Bridge.IsOldEquation(sel);
   }
   internal static bool IsOurs(dynamic sel) {
     try { return sel.InlineShapes.Count == 1 && ((string)sel.InlineShapes.Item(1).AlternativeText ?? "").StartsWith("LaTeX"); } catch { return false; }
@@ -290,7 +289,7 @@ class Editor : Form {
     dynamic sel = app.Selection; string more = "";
     if (IsEquation(sel)) {
       bridge.Whole(); sel = app.Selection;
-      if (sel.Start != sel.End) more = ",\"xml\":" + Bridge.J(Bridge.EquationXml(sel.Range)) + (Bridge.IsOldEquation(sel) ? ",\"ole\":true" : "");
+      if (sel.Start != sel.End) more = ",\"xml\":" + Bridge.J(Bridge.EquationXml(sel.Range)) + (Bridge.IsOldEquation(sel) ? ",\"ole\":true,\"prog\":" + Bridge.J(Bridge.Prog(Bridge.Embedded(sel))) : "");
     } else if (sel.Start != sel.End) {
       string t = sel.Text ?? ""; // 選了簡單的式子再按按鈕，就把它包進去；選到一般文字則寫在後面
       if (id != null && Regex.IsMatch(t, @"^[\w\s+\-*/=().,^]{1,60}$") && !Regex.IsMatch(t, @"[\r\n\u2E80-\uFFFF]")) more = ",\"wrap\":" + Bridge.J(t.Trim());
@@ -298,7 +297,14 @@ class Editor : Form {
     }
     kind = newKind; Begin(sel, "ED.open(" + Prepare(id, add, more) + ")");
   }
-  internal void Edit() { Open(null, null, 0); }
+  // 修改現有的算式。認不出來就說明白，不開空白框
+  internal void Edit() {
+    if (Visible) { Grab(); return; }
+    dynamic sel = app.Selection; object o = Bridge.Embedded(sel);
+    if (IsEquation(sel)) { Open(null, null, 0); return; }
+    if (o == null) { MessageBox.Show("選到的不是算式。請點一下要修改的算式，再按「修改算式」。", "OpenType"); return; }
+    kind = 0; Begin(sel, "ED.open(" + Prepare(null, null, ",\"ole\":true,\"prog\":" + Bridge.J(Bridge.Prog(o)) + ",\"xml\":" + Bridge.J(Bridge.EquationXml(sel.Range))) + ")");
+  }
   internal void Direct(string id, string add) {
     dynamic sel = app.Selection; if (sel.Start != sel.End) sel.Collapse(0);
     kind = 0; target = sel.Range; editing = true; leaving = false; Js("ED.direct(" + Prepare(id, add, "") + ")");
@@ -444,7 +450,22 @@ public class Bridge {
   }
   // 舊的 MathType／方程式編輯器物件
   internal static bool IsOldEquation(dynamic sel) {
-    try { if (sel.InlineShapes.Count != 1) return false; dynamic i = sel.InlineShapes.Item(1); int t = (int)i.Type; return (t == 1 || t == 2) && ((string)i.OLEFormat.ProgID ?? "").StartsWith("Equation"); } catch { return false; }
+    dynamic i = Embedded(sel); if (i == null) return false;
+    return Regex.IsMatch(Prog(i), "Equation|MathType", RegexOptions.IgnoreCase);
+  }
+  // 選到的剛好是一個嵌入物件就傳回它。嵌入物件是欄位，選取長度會包含隱藏的 { EMBED … }，不能用長度判斷
+  internal static object Embedded(dynamic sel) {
+    try {
+      if (sel.InlineShapes.Count != 1) return null; dynamic i = sel.InlineShapes.Item(1); int t = (int)i.Type; if (t != 1 && t != 2) return null;
+      string text = ""; try { text = (string)sel.Text ?? ""; } catch { }
+      text = Regex.Replace(text, @"(EMBED|LINK)\s+[^\x14\x01\x15]*", ""); return Regex.Replace(text, @"[\x00-\x20/\uFFFC]", "") == "" ? (object)i : null;
+    } catch (Exception e) { Log.Write("Embedded " + e.Message); return null; }
+  }
+  internal static string Prog(object shape) {
+    dynamic i = shape; string p = "";
+    try { p = (string)i.OLEFormat.ProgID ?? ""; } catch { } if (p == "") try { p = (string)i.OLEFormat.ClassType ?? ""; } catch { }
+    if (p == "") try { p = (string)i.Field.Code.Text ?? ""; } catch { } // 沒裝 MathType 的電腦可能只剩欄位代碼可看
+    return p;
   }
   public string GetXml(int h) { return Try(() => EquationXml(ranges[h])); }
   public string InsertXml(int h, string xml, bool caret) { return Try(() => { PutXml(ranges[h], xml, caret); return ""; }); }
@@ -510,8 +531,10 @@ public class Bridge {
 
   // InsertXML 會把來源的段落記號一起帶進來；行內算式插完要把多出來的那個拿掉
   internal void PutXml(object target, string xml, bool caret) {
-    dynamic r = target, story = r.Duplicate; story.WholeStory();
+    dynamic r = target;
+    dynamic old = Embedded(r); if (old != null) old.Delete();
     if (r.Start != r.End) r.Delete();
+    dynamic story = r.Duplicate; story.WholeStory();
     int start = r.Start, len = story.End, paras = story.Paragraphs.Count;
     r.InsertXML(xml);
     story.WholeStory(); int added = story.End - len, more = story.Paragraphs.Count - paras;
