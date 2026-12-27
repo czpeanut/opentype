@@ -9,7 +9,7 @@ MathLive.MathfieldElement.fontsDirectory = new URL('vendor/fonts', document.base
 MathLive.MathfieldElement.soundsDirectory = null;
 const saved = (k, d) => { try { return JSON.parse(localStorage.getItem('eq.o.' + k)) ?? d; } catch { return d; } };
 let st = { pt: 12, color: '#000000' }, busy = false;
-const tex = () => fromEdit(Eq.bigFrac(Eq.plain(mf.value).trim())); // 分數一律正常大小；上下標裡的才縮小
+const tex = () => fromEdit(Eq.scriptFrac(Eq.bigFrac(Eq.plain(mf.value).trim()))); // 分數一律正常大小；上下標裡的才縮小
 // 長除法在編輯時畫成「右括弧＋上橫線」，寫進文件前再轉回來
 function grab(s, i) { let d = 0; for (let j = i; j < s.length; j++) { if (s[j] === '\\') { j++; continue; } if (s[j] === '{') d++; else if (s[j] === '}' && !--d) return j; } return -1; }
 function swap(s, from, open, close, tail) {
@@ -47,6 +47,7 @@ function fit() {
   requestAnimationFrame(() => { const b = $('box').getBoundingClientRect(), m = mf.getBoundingClientRect(), k = devicePixelRatio; H.Size(Math.ceil(b.width * k), Math.ceil(b.height * k), Math.ceil(m.height * k)); });
 }
 function changed() {
+  const v = mf.value, n = Eq.scriptFrac(v); if (n !== v) { const sel = mf.selection; mf.setValue(n, { silenceNotifications: true }); mf.selection = sel; } // 在指數裡按「分數」時立刻縮成指數大小
   const t = tex(), need = /\\hline/.test(t); $('pv').hidden = !need; // 表格橫線 MathLive 畫不出來，附上完成後的樣子
   if (need) try { $('pv').innerHTML = Eq.svg(t.replace(/\{\}/g, '{\\square}'), { size: st.css * .75 }).xml; } catch { $('pv').hidden = true; }
   tip();
@@ -73,7 +74,7 @@ async function openOne(o) {
   await Eq.ready(); busy = false; st = o; setup(); mf.style.fontSize = o.css + 'px'; mf.style.color = o.color;
   let t = o.tex || ''; if (o.xml) { let why = ''; try { t = Eq.fromFlatOpc(o.xml) || ''; } catch (e) { why = '（' + e.message + '）'; } if (!t) { H.Fail('讀不出選取的算式，原來的內容沒有改動。' + why + (o.prog ? '\n物件類型：' + o.prog : '')); return; } }
   if (o.ole) { st.color = window.Mtef.color() || '#000000'; mf.style.color = st.color; } // 舊 MathType 保留原來的顏色
-  t = window.Mtef.layout(t); // 之前轉錯的直式除法，打開時一併改正
+  t = Eq.scriptFrac(window.Mtef.layout(t)); // 之前轉錯的直式除法，打開時一併改正
   mf.setValue(toEdit(t), { silenceNotifications: true }); mf.executeCommand('moveToMathfieldEnd');
   const add = o.id ? EQS[o.id] : o.add; if (add) { if (o.wrap) { mf.setValue(o.wrap, { silenceNotifications: true }); mf.executeCommand('selectAll'); } put(add); }
   mf.focus(); changed();
@@ -91,7 +92,7 @@ window.ED = {
     busy = true;
     try { H.Commit(await xml(t), !!away); } catch (e) { busy = false; tip('沒有寫入：' + e.message); }
   },
-  async direct(o) { await Eq.ready(); st = o; setup(); busy = true; try { H.Commit(await xml(Eq.bigFrac(o.id ? EQS[o.id] : o.add)), false); } catch (e) { H.Fail(String(e.message)); } busy = false; },
+  async direct(o) { await Eq.ready(); st = o; setup(); busy = true; try { H.Commit(await xml(Eq.scriptFrac(Eq.bigFrac(o.id ? EQS[o.id] : o.add))), false); } catch (e) { H.Fail(String(e.message)); } busy = false; },
 };
 mf.addEventListener('input', changed);
 mf.addEventListener('keydown', e => {

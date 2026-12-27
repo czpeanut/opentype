@@ -44,6 +44,19 @@ function bigFrac(s) {
   }
   return out;
 }
+// 上下標裡的分數：數字和其他指數一樣大（約七成），不跟著放大；指數的指數再小一級
+function scriptFrac(s) {
+  let out = '', st = [], small = 0;
+  for (let i = 0; i < s.length; i++) {
+    const m = /^\\[dt]?frac(?![a-zA-Z])/.exec(s.slice(i, i + 7)), lone = /[_^]\s*$/.test(out);
+    if (m && (small || lone)) { out += small + (lone ? 1 : 0) > 1 ? '\\frac' : '\\tfrac'; i += m[0].length - 1; continue; }
+    if (s[i] === '\\' && s[i + 1] !== undefined && !/[a-z]/i.test(s[i + 1])) { out += s[i] + s[++i]; continue; }
+    if (s[i] === '{') { const n = lone ? 1 : 0; st.push(n); small += n; } else if (s[i] === '}') small -= st.pop() || 0;
+    else if (s[i] === '[' && /\\sqrt\s*$/.test(out)) { st.push(2); small += 2; } else if (s[i] === ']' && st[st.length - 1] === 2) { st.pop(); small -= 2; }
+    out += s[i];
+  }
+  return out;
+}
 root.EqChars = { tex: c => c in CH ? CH[c] : c, join };
 
 /* ================= LaTeX 前處理 ================= */
@@ -659,7 +672,7 @@ async function convertPart(env) {
     const r = ob.parentNode, p = para(ob), rel = env.rels[ole.getAttributeNS(R, 'id')];
     try {
       const bin = rel && await env.readBin(rel.target); if (!bin) throw Error('找不到內嵌資料');
-      const tex = root.Mtef.fromOle(bin); if (!tex) throw Error('空白方程式');
+      const tex = scriptFrac(root.Mtef.fromOle(bin)); if (!tex) throw Error('空白方程式');
       const own = root.Mtef.color().slice(1); // 物件自己的顏色，和旁邊文字無關
       const mark = doc.createElementNS(W, 'w:MARK'); r.parentNode.insertBefore(mark, r.nextSibling);
       jobs.push({ mark, tex, disp: false, inf: { ...info(r, p), color: own && own !== '000000' ? own : undefined }, kind: 'MathType', drop: () => { ob.remove(); if (!kids(r).some(k => k.localName !== 'rPr')) r.remove(); }, r, p });
@@ -679,7 +692,7 @@ async function convertPart(env) {
     const pr = [...dw.getElementsByTagName('*')].find(x => x.localName === 'docPr'), ds = pr && pr.getAttribute('descr') || '';
     const at = altTex(ds); if (!at) continue;
     const r = dw.parentNode, mark = doc.createElementNS(W, 'w:MARK'); r.parentNode.insertBefore(mark, r.nextSibling);
-    jobs.push({ mark, tex: at.tex, disp: !!at.disp, inf: { ...info(r, para(r)) }, kind: '圖片算式', drop: () => { dw.remove(); if (!kids(r).some(k => k.localName !== 'rPr')) r.remove(); }, p: para(dw) });
+    jobs.push({ mark, tex: scriptFrac(at.tex), disp: !!at.disp, inf: { ...info(r, para(r)) }, kind: '圖片算式', drop: () => { dw.remove(); if (!kids(r).some(k => k.localName !== 'rPr')) r.remove(); }, p: para(dw) });
   }
   // 寫回
   const frag = xml => { const d = parseXml(`<x xmlns:w="${W}" xmlns:m="${M}" xmlns:r="${R}" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">${xml}</x>`); return [...d.documentElement.childNodes].map(n => doc.importNode(n, true)); };
@@ -782,7 +795,7 @@ function fromFlatOpc(xml) {
   if (m) return omml2tex(m);
   const pr = [...d.getElementsByTagName('*')].find(x => x.localName === 'docPr' && altTex(x.getAttribute('descr') || '')); if (pr) return altTex(pr.getAttribute('descr')).tex;
   for (const p of [...d.getElementsByTagName('*')].filter(x => x.localName === 'part' && /oleObject|embeddings/i.test([...x.attributes].map(a => a.value).join()))) {
-    try { return root.Mtef.fromOle(Uint8Array.from(atob(p.textContent.replace(/\s/g, '')), c => c.charCodeAt(0))); } catch (e) { }
+    try { return scriptFrac(root.Mtef.fromOle(Uint8Array.from(atob(p.textContent.replace(/\s/g, '')), c => c.charCodeAt(0)))); } catch (e) { }
   }
   const t = [...d.getElementsByTagNameNS(W, 't')].map(x => x.textContent).join(''); TEXRE.lastIndex = 0; const h = TEXRE.exec(t);
   return h ? (h[1] ?? h[2] ?? h[3] ?? h[4]) : '';
@@ -798,5 +811,5 @@ async function picOpc(tex, o = {}) {
 const template = t => t.replace(/#[?@]/g, '\\unicode{xE0FF}');
 // MathLive 的輸出整理成一般 LaTeX
 const plain = s => s.replace(/\\placeholder(\[[^\]]*\])?\{((?:[^{}]|\{[^{}]*\})*)\}/g, '{$2}').replace(/\\mleft/g, '\\left').replace(/\\mright/g, '\\right').replace(/\\differentialD\s?/g, 'd').replace(/\\exponentialE\s?/g, 'e').replace(/\\imaginaryI\s?/g, 'i').replace(/\\lparen\s?/g, '(').replace(/\\rparen\s?/g, ')').replace(/\\overarc\b/g, '\\overparen');
-root.Eq = { dress, font: () => fontState, plain, picOpc, template, opt, outTex, bigFrac, money, TEXRE, altTex, ready, clean, mathml, omml, omml2tex, mathml2tex, importAny, svg, png, docx, flatOpc, fromFlatOpc, ALT, esc };
+root.Eq = { scriptFrac, dress, font: () => fontState, plain, picOpc, template, opt, outTex, bigFrac, money, TEXRE, altTex, ready, clean, mathml, omml, omml2tex, mathml2tex, importAny, svg, png, docx, flatOpc, fromFlatOpc, ALT, esc };
 })(self);
