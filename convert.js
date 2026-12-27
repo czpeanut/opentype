@@ -127,7 +127,7 @@ async function times() {
 }
 let readyP;
 const ready = () => readyP ??= root.MathJax.startup.promise.then(() => times().catch(e => { console.warn('字型沒有載入，改用原來的數學字型：' + e.message); }));
-const ML_FONT = '.ML__cmr{font-family:"OT Times",KaTeX_Main!important}.ML__mathit{font-family:"OT Times",KaTeX_Math!important}.ML__mathbf{font-family:"OT Times",KaTeX_Main!important}';
+const ML_FONT = '.ML__msubsup>.ML__vlist-t:not(.ML__vlist-t2) .ML__mfrac,.ML__msubsup>.ML__vlist-t2>.ML__vlist-r:first-child>.ML__vlist>span:nth-child(2) .ML__mfrac{position:relative;top:-.286em}.ML__msubsup>.ML__vlist-t:not(.ML__vlist-t2) .ML__mfrac .ML__mfrac,.ML__msubsup>.ML__vlist-t2>.ML__vlist-r:first-child>.ML__vlist>span:nth-child(2) .ML__mfrac .ML__mfrac{top:0}.ML__cmr{font-family:"OT Times",KaTeX_Main!important}.ML__mathit{font-family:"OT Times",KaTeX_Math!important}.ML__mathbf{font-family:"OT Times",KaTeX_Main!important}';
 // 讓 MathLive 的輸入框也用 Times
 function dress(mf) { const go = () => { if (!mf.shadowRoot || mf.shadowRoot.querySelector('#ot-font')) return; const s = document.createElement('style'); s.id = 'ot-font'; s.textContent = ML_FONT; mf.shadowRoot.append(s); }; go(); mf.addEventListener('mount', go); }
 if (typeof document !== 'undefined' && document.head) { const s = document.createElement('style'); s.textContent = ML_FONT; document.head.append(s); }
@@ -532,8 +532,22 @@ function importAny(s) {
 }
 
 /* ================= 圖片 ================= */
+// 指數裡的分數多抬高一點（約和 MathType 一樣），才看得出是次方。只影響畫出來的圖，不改原始碼
+let lifting = false, liftOn = false;
+function liftFilter({ data }) {
+  if (!lifting) return;
+  const hasFrac = n => n.kind === 'mfrac' || (n.childNodes || []).some(c => c && !/^m(sup|sub|subsup|root|sqrt)$/.test(c.kind) && hasFrac(c));
+  data.root.walkTree(n => {
+    if (n.kind !== 'msup' && n.kind !== 'msubsup') return; const s = n.childNodes[n.childNodes.length - 1];
+    if (!s || s.kind === 'mpadded' || !hasFrac(s)) return;
+    const pad = n.factory.create('mpadded', { depth: '+' + LIFT / .7 + 'em' }); n.replaceChild(pad, s); pad.appendChild(s);
+  });
+}
+const LIFT = .2; // em
 function svg(tex, o = {}) { // o: size(pt) color display
-  const pt = o.size || 12, wrap = root.MathJax.tex2svg(clean(tex).replace(/\\tag\*?\{[^}]*\}/g, ''), { display: o.display !== false });
+  if (!liftOn) { liftOn = true; root.MathJax.startup.document.inputJax[0].postFilters.add(liftFilter); }
+  lifting = true; let wrap; try { wrap = root.MathJax.tex2svg(clean(tex).replace(/\\tag\*?\{[^}]*\}/g, ''), { display: o.display !== false }); } finally { lifting = false; }
+  const pt = o.size || 12;
   const s = wrap.querySelector('svg');
   if (wrap.querySelector('[data-mml-node="merror"]')) throw Error('LaTeX 語法錯誤');
   s.querySelectorAll('mjx-assistive-mml').forEach(x => x.remove()); flatten(s);

@@ -15,7 +15,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("OpenType")]
 [assembly: AssemblyProduct("OpenType")]
-[assembly: AssemblyVersion("2.4.2.0")]
+[assembly: AssemblyVersion("2.4.3.0")]
 [assembly: ComVisible(false)]
 
 namespace OpenTypeWord {
